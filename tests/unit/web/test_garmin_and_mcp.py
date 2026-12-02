@@ -16,7 +16,7 @@ def _make_user(client, name, password="user-password-1"):
 
 
 def _new_api_token(client, name="t"):
-    r = post(client, "/claude/tokens", {"name": name})
+    r = post(client, "/llm/tokens", {"name": name})
     assert r.status_code == 200
     return re.search(r'id="tk">(mcpf_[^<]+)<', r.text).group(1)
 
@@ -152,7 +152,7 @@ def test_revoked_and_deleted_tokens_stop_working(client):
     token = _new_api_token(client)
     tid = client.app_state["db"].list_api_tokens(1)[0]["id"]
     mcp_call(client, token, "get_full_name")
-    post(client, f"/claude/tokens/{tid}/delete")
+    post(client, f"/llm/tokens/{tid}/delete")
     mcp_call(client, token, "get_full_name", expect=401)
 
     bob_id = _make_user(client, "bob", "bob-password-12")

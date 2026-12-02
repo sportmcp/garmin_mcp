@@ -11,10 +11,10 @@
     <a class="btn" href="/garmin">{{ 'Gérer' if garmin_connected else 'Connecter Garmin' }}</a>
   </div>
   <div class="card">
-    <h2>2 · Claude
+    <h2>2 · Assistant (LLM)
       {% if token_count %}<span class="pill g">{{ token_count }} jeton{{ 's' if token_count>1 }}</span>{% endif %}</h2>
-    <p>Ajoutez ce serveur à Claude Code, Claude Desktop ou claude.ai, avec une connexion OAuth ou un jeton personnel.</p>
-    <a class="btn" href="/claude">Connecter Claude</a>
+    <p>Branchez Claude, Gemini, ChatGPT ou un autre assistant à ce serveur.</p>
+    <a class="btn" href="/llm">Configurer un LLM</a>
   </div>
 </div>
 <div class="card"><h2>Adresse du serveur MCP</h2><pre id="u1">{{ mcp_url }}</pre></div>

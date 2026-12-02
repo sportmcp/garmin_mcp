@@ -10,15 +10,22 @@
   <p class="small" style="margin-bottom:0">L'utilisateur devra le changer à sa première connexion.</p></div>
 {% endif %}
 
-<div class="card">
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+  <div class="card" style="margin:0"><div class="muted small">Utilisateurs</div><strong style="font-size:1.6rem">{{ stats.users }}</strong></div>
+  <div class="card" style="margin:0"><div class="muted small">Garmin connecté</div><strong style="font-size:1.6rem">{{ stats.garmin }}/{{ stats.users }}</strong></div>
+  <div class="card" style="margin:0"><div class="muted small">Avec un LLM connecté</div><strong style="font-size:1.6rem">{{ stats.llm }}/{{ stats.users }}</strong></div>
+  <div class="card" style="margin:0"><div class="muted small">Actifs sur 7 jours</div><strong style="font-size:1.6rem">{{ stats.active }}</strong></div>
+</div>
+<div class="card" style="margin-top:18px">
   <table>
-    <tr><th>Utilisateur</th><th class="hide-s">Garmin</th><th class="hide-s">Créé</th><th>Actions</th></tr>
+    <tr><th>Utilisateur</th><th class="hide-s">Garmin</th><th class="hide-s">LLM connectés</th><th class="hide-s">Dernière utilisation</th><th>Actions</th></tr>
     {% for u in users %}
     <tr>
       <td><strong>{{ u['username'] }}</strong> {% if u['is_admin'] %}<span class="pill">admin</span>{% endif %}
         {% if u['must_change_password'] %}<span class="pill">mot de passe à changer</span>{% endif %}</td>
       <td class="hide-s">{% if u['garmin'] %}<span class="pill g">connecté</span>{% else %}<span class="pill">non</span>{% endif %}</td>
-      <td class="hide-s">{{ u['created_at']|fdate }}</td>
+      <td class="hide-s">{% for l in u['llms'] %}<div class="small"><span class="pill g">{{ l['label'] }}</span> <span class="muted" title="{{ l['via'] }} · {{ l['requests'] }} requêtes">{{ l['last_seen']|ago }}</span></div>{% else %}<span class="muted small">aucun</span>{% endfor %}</td>
+      <td class="hide-s"><div class="small">{{ u['last_used']|ago }}</div><div class="muted small" title="Dernière connexion web">web : {{ u['last_login_at']|ago }}</div></td>
       <td><div class="row">
         <form method="post" action="/admin/users/{{ u['id'] }}/reset" data-confirm="Générer un mot de passe temporaire pour {{ u['username'] }} ?"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost sm">Réinitialiser</button></form>
         <form method="post" action="/admin/users/{{ u['id'] }}/admin"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="make_admin" value="{{ 0 if u['is_admin'] else 1 }}"><button class="ghost sm">{{ 'Retirer admin' if u['is_admin'] else 'Rendre admin' }}</button></form>

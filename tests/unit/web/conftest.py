@@ -64,13 +64,13 @@ def sse_json(response):
     return json.loads(line[6:].rstrip("\r"))
 
 
-def mcp_call(client, token, tool, args=None, expect=200):
+def mcp_call(client, token, tool, args=None, expect=200, headers=None):
     body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
             "params": {"name": tool, "arguments": args or {}}}
     r = client.post(
         "/mcp", json=body,
         headers={"Authorization": f"Bearer {token}",
-                 "Accept": "application/json, text/event-stream"},
+                 "Accept": "application/json, text/event-stream", **(headers or {})},
     )
     assert r.status_code == expect, r.text
     if expect != 200:

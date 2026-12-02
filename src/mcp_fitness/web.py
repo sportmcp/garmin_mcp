@@ -74,6 +74,18 @@ class Throttle:
             self._hits.pop(k, None)
 
 
+def _ago(ts) -> str:
+    if not ts:
+        return "jamais"
+    delta = max(0, time.time() - ts)
+    if delta < 90:
+        return "à l'instant"
+    for limit, unit, size in ((3600, "min", 60), (86400, "h", 3600), (86400 * 60, "j", 86400)):
+        if delta < limit:
+            return f"il y a {int(delta // size)} {unit}"
+    return time.strftime("le %d/%m/%Y", time.localtime(ts))
+
+
 def _safe_next(value: str | None) -> str:
     if value and value.startswith("/") and not value.startswith("//") and "\\" not in value:
         return value
@@ -96,6 +108,7 @@ class WebApp:
             loader=FileSystemLoader(Path(__file__).parent / "templates"),
             autoescape=select_autoescape(["html"]),
         )
+        self.env.filters["ago"] = _ago
         self.env.filters["fdate"] = lambda ts: (
             time.strftime("%d/%m/%Y %H:%M", time.localtime(ts)) if ts else "—"
         )
@@ -115,9 +128,10 @@ class WebApp:
             r("/garmin/mfa", self.garmin_mfa, ("POST",)),
             r("/garmin/import", self.garmin_import, ("POST",)),
             r("/garmin/disconnect", self.garmin_disconnect, ("POST",)),
-            r("/claude", self.claude),
-            r("/claude/tokens", self.token_create, ("POST",)),
-            r("/claude/tokens/{token_id:int}/delete", self.token_delete, ("POST",)),
+            r("/llm", self.llm),
+            r("/claude", self.claude_redirect),
+            r("/llm/tokens", self.token_create, ("POST",)),
+            r("/llm/tokens/{token_id:int}/delete", self.token_delete, ("POST",)),
             r("/account", self.account, ("GET", "POST")),
             r("/admin/users", self.users),
             r("/admin/users/create", self.user_create, ("POST",)),
@@ -215,6 +229,7 @@ class WebApp:
         )
 
     def start_session(self, resp: Response, user_id: int) -> Response:
+        self.db.touch_login(user_id)
         token = new_token()
         self.db.create_session(
             token_digest(token), user_id, time.time() + self.s.session_days * 86400
@@ -410,11 +425,16 @@ class WebApp:
     # ------------------------------------------------------------------ Claude access
     def _claude_page(self, request, user, status=200, **extra):
         return self.render(
-            request, "claude.html", status,
-            tokens=self.db.list_api_tokens(user["id"]), new_token=None, **extra,
+            request, "llm.html", status,
+            tokens=self.db.list_api_tokens(user["id"]), new_token=None,
+            usage={r["label"]: r for r in reversed(self.db.usage_for_user(user["id"]))},
+            **extra,
         )
 
-    async def claude(self, request: Request):
+    async def claude_redirect(self, request: Request):
+        return self.redirect("/llm")
+
+    async def llm(self, request: Request):
         user, resp = await self.guard(request)
         if resp:
             return resp
@@ -431,8 +451,9 @@ class WebApp:
         token = new_token(API_TOKEN_PREFIX)
         self.db.create_api_token(user["id"], name, token_digest(token))
         return self.render(
-            request, "claude.html",
+            request, "llm.html",
             tokens=self.db.list_api_tokens(user["id"]), new_token=token, new_token_name=name,
+            usage={r["label"]: r for r in reversed(self.db.usage_for_user(user["id"]))},
         )
 
     async def token_delete(self, request: Request):
@@ -442,7 +463,7 @@ class WebApp:
         if await self.form(request) is None:
             return await self.bad_form(request)
         self.db.delete_api_token(user["id"], request.path_params["token_id"])
-        return self.redirect("/claude", "Jeton révoqué.")
+        return self.redirect("/llm", "Jeton révoqué.")
 
     # ------------------------------------------------------------------ own account
     async def account(self, request: Request):
@@ -475,11 +496,22 @@ class WebApp:
         return self._users_response(request)
 
     def _users_response(self, request, status=200, **extra):
-        rows = [
-            {**dict(u), "garmin": self.pool.is_connected(u["id"])}
-            for u in self.db.list_users()
-        ]
-        ctx = dict(users=rows, secret=None, error=None)
+        usage = self.db.usage_all()
+        rows = []
+        for u in self.db.list_users():
+            used = usage.get(u["id"], [])
+            rows.append({
+                **dict(u), "garmin": self.pool.is_connected(u["id"]), "llms": used,
+                "last_used": max((r["last_seen"] for r in used), default=None),
+            })
+        week = time.time() - 7 * 86400
+        stats = {
+            "users": len(rows),
+            "garmin": sum(1 for r in rows if r["garmin"]),
+            "llm": sum(1 for r in rows if r["llms"]),
+            "active": sum(1 for r in rows if r["last_used"] and r["last_used"] > week),
+        }
+        ctx = dict(users=rows, stats=stats, secret=None, error=None)
         ctx.update(extra)
         return self.render(request, "users.html", status, **ctx)
 

@@ -40,7 +40,7 @@ button.sm{padding:5px 10px;font-size:.85rem}
 .muted{color:var(--muted)}.small{font-size:.88rem}
 code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88rem;background:var(--code);border-radius:7px}
 code{padding:2px 6px}pre{padding:12px 14px;overflow-x:auto;margin:8px 0;position:relative}
-.secret{font-size:1.05rem;word-break:break-all}
+.llm pre{white-space:pre-wrap;word-break:break-all}.secret{font-size:1.05rem;word-break:break-all}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:.93rem}th{color:var(--muted);font-weight:600;font-size:.82rem;text-transform:uppercase;letter-spacing:.04em}
 .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.78rem;font-weight:600;background:var(--code);color:var(--muted)}.pill.g{background:var(--ok);color:var(--accent-d)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row form{margin:0}
@@ -57,7 +57,7 @@ details summary{cursor:pointer;color:var(--accent-d);font-weight:600;margin:8px 
   <nav>
     <a href="/" class="{{ 'on' if path=='/' }}">Accueil</a>
     <a href="/garmin" class="{{ 'on' if path.startswith('/garmin') }}">Garmin</a>
-    <a href="/claude" class="{{ 'on' if path.startswith('/claude') }}">Claude</a>
+    <a href="/llm" class="{{ 'on' if path.startswith('/llm') }}">Configuration LLM</a>
     <a href="/account" class="{{ 'on' if path=='/account' }}">Mon compte</a>
     {% if me['is_admin'] %}<a href="/admin/users" class="{{ 'on' if path.startswith('/admin') }}">Utilisateurs</a>{% endif %}
   </nav>

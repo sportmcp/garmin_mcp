@@ -6,6 +6,16 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 4,
+        "date": "2026-12-02",
+        "title": "Configuration LLM et statistiques",
+        "items": [
+            ("Changé", "Le menu « Claude » devient « Configuration LLM » : un bloc par assistant (Claude, Gemini, ChatGPT, puis Cursor, VS Code et les autres par ordre alphabétique)."),
+            ("Nouveau", "Statistiques par utilisateur (page Utilisateurs) : compte Garmin connecté, LLM détectés, heure de dernière utilisation, dernière connexion web."),
+            ("Nouveau", "Chaque bloc LLM indique s'il est connecté et sa dernière utilisation."),
+        ],
+    },
+    {
         "version": 3,
         "date": "2026-12-02",
         "title": "Service web multi-utilisateurs",

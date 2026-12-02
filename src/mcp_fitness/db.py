@@ -30,6 +30,16 @@ CREATE TABLE IF NOT EXISTS api_tokens (
     created_at REAL NOT NULL,
     last_used_at REAL
 );
+CREATE TABLE IF NOT EXISTS usage (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    label TEXT NOT NULL,             -- detected assistant: Claude, ChatGPT, ...
+    via TEXT NOT NULL,               -- 'OAuth' or 'Jeton « name »'
+    user_agent TEXT,
+    first_seen REAL NOT NULL,
+    last_seen REAL NOT NULL,
+    requests INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY (user_id, label, via)
+);
 CREATE TABLE IF NOT EXISTS oauth_clients (
     client_id TEXT PRIMARY KEY,
     data TEXT NOT NULL
@@ -64,6 +74,9 @@ class Database:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.connect() as conn:
             conn.executescript(SCHEMA)
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(users)")}
+            if "last_login_at" not in cols:  # migration for databases created before v4
+                conn.execute("ALTER TABLE users ADD COLUMN last_login_at REAL")
 
     @contextmanager
     def connect(self):
@@ -215,7 +228,7 @@ class Database:
     def lookup_api_token(self, token_hash: str):
         with self.connect() as c:
             row = c.execute(
-                "SELECT id, user_id FROM api_tokens WHERE token_hash=?", (token_hash,)
+                "SELECT id, user_id, name FROM api_tokens WHERE token_hash=?", (token_hash,)
             ).fetchone()
             if row:
                 c.execute(
@@ -223,3 +236,32 @@ class Database:
                     (time.time(), row["id"]),
                 )
             return row
+
+    # -- usage statistics ------------------------------------------------------
+    def touch_login(self, user_id: int) -> None:
+        with self.connect() as c:
+            c.execute("UPDATE users SET last_login_at=? WHERE id=?", (time.time(), user_id))
+
+    def record_usage(self, user_id: int, label: str, via: str, user_agent: str) -> None:
+        now = time.time()
+        with self.connect() as c:
+            c.execute(
+                "INSERT INTO usage (user_id,label,via,user_agent,first_seen,last_seen) "
+                "VALUES (?,?,?,?,?,?) ON CONFLICT(user_id,label,via) DO UPDATE SET "
+                "last_seen=excluded.last_seen, requests=requests+1, user_agent=excluded.user_agent",
+                (user_id, label, via, user_agent[:200], now, now),
+            )
+
+    def usage_for_user(self, user_id: int):
+        with self.connect() as c:
+            return c.execute(
+                "SELECT * FROM usage WHERE user_id=? ORDER BY last_seen DESC", (user_id,)
+            ).fetchall()
+
+    def usage_all(self) -> dict[int, list]:
+        with self.connect() as c:
+            rows = c.execute("SELECT * FROM usage ORDER BY last_seen DESC").fetchall()
+        out: dict[int, list] = {}
+        for r in rows:
+            out.setdefault(r["user_id"], []).append(r)
+        return out
