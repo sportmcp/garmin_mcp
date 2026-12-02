@@ -5,3 +5,5 @@ upstream sources can be updated without merge conflicts.
 """
 
 SITE_NAME = "MCP Fitness"
+
+VERSION = "3.0.0"

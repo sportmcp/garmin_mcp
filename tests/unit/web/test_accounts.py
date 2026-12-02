@@ -126,3 +126,15 @@ def test_password_change_logs_out_other_sessions(client):
     post(client, "/account", {"current": "correct-horse-1", "new": "another-pass-12", "confirm": "another-pass-12"})
     assert other.get("/").status_code == 303  # session revoked
     assert client.get("/").status_code == 200
+
+
+def test_version_in_header_and_public_changelog(client):
+    from mcp_fitness import VERSION
+
+    assert VERSION.startswith("3.")
+    assert f"v{VERSION}" in client.get("/changelog").text  # public, even before setup
+    make_admin(client)
+    home = client.get("/").text
+    assert f'href="/changelog"' in home and f"v{VERSION}" in home
+    page = client.get("/changelog").text
+    assert "Journal des modifications" in page and "Service web multi-utilisateurs" in page

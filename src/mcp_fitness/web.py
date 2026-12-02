@@ -14,7 +14,8 @@ from starlette.requests import Request
 from starlette.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from starlette.routing import Route
 
-from . import SITE_NAME
+from . import SITE_NAME, VERSION
+from .changelog import CHANGELOG
 from .db import Database
 from .garmin_pool import GarminLoginError, GarminPool
 from .oauth import API_TOKEN_PREFIX, FitnessOAuthProvider
@@ -105,6 +106,7 @@ class WebApp:
         return [
             r("/", self.home),
             r("/healthz", self.healthz),
+            r("/changelog", self.changelog),
             r("/setup", self.setup, ("GET", "POST")),
             r("/login", self.login, ("GET", "POST")),
             r("/logout", self.logout, ("POST",)),
@@ -132,6 +134,7 @@ class WebApp:
         flash = request.cookies.get(FLASH_COOKIE)
         ctx.update(
             site=SITE_NAME,
+            version=VERSION,
             csrf=csrf,
             me=getattr(request.state, "user", None),
             flash=unquote(flash) if flash else None,
@@ -239,6 +242,10 @@ class WebApp:
         )
 
     # ------------------------------------------------------------------ basic pages
+    async def changelog(self, request: Request):
+        self.current_user(request)  # header only when signed in; page itself is public
+        return self.render(request, "changelog.html", releases=CHANGELOG)
+
     async def healthz(self, request):
         return PlainTextResponse("ok")
 

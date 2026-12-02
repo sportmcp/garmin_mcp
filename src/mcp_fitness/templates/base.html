@@ -18,6 +18,8 @@ header.top{background:var(--card);border-bottom:1px solid var(--line)}
 nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
 nav a{padding:6px 12px;border-radius:8px;color:var(--muted);text-decoration:none;font-size:.95rem}
 nav a:hover{background:var(--code)}nav a.on{color:var(--text);background:var(--code);font-weight:600}
+.ver{font-size:.78rem;font-weight:600;color:var(--accent-d);background:var(--ok);border-radius:99px;padding:2px 9px;text-decoration:none;margin-left:-10px}.ver:hover{background:var(--code)}
+.foot{text-align:center;color:var(--muted);font-size:.82rem;padding:0 16px 32px}.foot a{color:var(--muted)}
 .who{display:flex;align-items:center;gap:10px;font-size:.9rem;color:var(--muted)}
 main{max-width:980px;margin:0 auto;padding:24px 16px 64px}
 h1{font-size:1.6rem;margin:.2em 0 .6em}h2{font-size:1.15rem;margin:0 0 .6em}
@@ -51,6 +53,7 @@ details summary{cursor:pointer;color:var(--accent-d);font-weight:600;margin:8px 
 {% if me %}
 <header class="top"><div class="bar">
   <a class="brand" href="/"><svg viewBox="0 0 24 24"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg>{{ site }}</a>
+  <a class="ver" href="/changelog" title="Voir le journal des modifications">v{{ version }}</a>
   <nav>
     <a href="/" class="{{ 'on' if path=='/' }}">Accueil</a>
     <a href="/garmin" class="{{ 'on' if path.startswith('/garmin') }}">Garmin</a>
@@ -66,6 +69,7 @@ details summary{cursor:pointer;color:var(--accent-d);font-weight:600;margin:8px 
 {% if flash %}<div class="msg ok">{{ flash }}</div>{% endif %}
 {% block content %}{% endblock %}
 </main>
+<footer class="foot">{{ site }} · <a href="/changelog">v{{ version }}</a></footer>
 <script>
 document.querySelectorAll('[data-copy]').forEach(function(b){b.addEventListener('click',function(){
   var t=document.getElementById(b.dataset.copy).innerText;

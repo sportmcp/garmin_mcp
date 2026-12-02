@@ -1,0 +1,19 @@
+"""Release notes shown on /changelog (newest first)."""
+
+CHANGELOG = [
+    {
+        "version": "3.0.0",
+        "date": "2026-12-02",
+        "title": "Service web multi-utilisateurs",
+        "items": [
+            ("Nouveau", "Service web pour Coolify : page de connexion, et création du compte administrateur au premier lancement."),
+            ("Nouveau", "Gestion des utilisateurs : création, mot de passe défini ou temporaire, réinitialisation, droits administrateur, suppression."),
+            ("Nouveau", "Chaque utilisateur connecte son propre compte Garmin depuis le navigateur (MFA géré), ou importe un jeton généré avec garmin-mcp-auth."),
+            ("Nouveau", "Accès des assistants : OAuth (Claude Code, claude.ai, ChatGPT…) ou jeton personnel révocable."),
+            ("Nouveau", "Instructions de connexion pour Claude, ChatGPT, Gemini CLI, Cursor et autres clients MCP."),
+            ("Nouveau", "Téléchargement de fichiers : les activités et parcours (GPX, TCX, CSV, FIT) sont renvoyés à l'assistant, avec un lien temporaire d'une heure."),
+            ("Changé", "download_activity_file renvoie le GPX par défaut ; set_fit_download_dir est retiré (inutile sur un serveur distant)."),
+            ("Technique", "Tout le code web est dans le paquet mcp_fitness : les sources upstream ne sont pas modifiées."),
+        ],
+    },
+]

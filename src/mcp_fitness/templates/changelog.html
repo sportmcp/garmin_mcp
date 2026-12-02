@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Journal des modifications · {{ site }}{% endblock %}
+{% block content %}
+<h1>Journal des modifications</h1>
+{% for r in releases %}
+<div class="card">
+  <h2>v{{ r.version }} — {{ r.title }} <span class="pill{{ ' g' if loop.first }}">{{ 'actuelle' if loop.first else r.date }}</span></h2>
+  <p class="muted small">{{ r.date }}</p>
+  <table>{% for kind, text in r["items"] %}<tr><td style="width:96px"><span class="pill">{{ kind }}</span></td><td>{{ text }}</td></tr>{% endfor %}</table>
+</div>
+{% endfor %}
+{% endblock %}
