@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Claude · {{ site }}{% endblock %}
+{% block content %}
+<h1>Connecter Claude</h1>
+
+{% if new_token %}
+<div class="msg warn"><strong>Jeton « {{ new_token_name }} » créé.</strong> Copiez-le maintenant : il ne sera plus affiché.
+  <pre class="secret" id="tk">{{ new_token }}</pre><button class="sm" data-copy="tk">Copier</button></div>
+<div class="card"><h2>Commande Claude Code avec ce jeton</h2>
+<pre id="cmdt">claude mcp add --transport http mcp-fitness {{ mcp_url }} \
+  --header "Authorization: Bearer {{ new_token }}"</pre><button class="sm ghost" data-copy="cmdt">Copier</button></div>
+{% endif %}
+
+<div class="card">
+  <h2>Option 1 · Connexion OAuth <span class="pill g">recommandé</span></h2>
+  <p>Aucun jeton à copier : Claude ouvre cette page, vous vous connectez et autorisez.</p>
+  <p><strong>Claude Code</strong></p>
+  <pre id="c1">claude mcp add --transport http mcp-fitness {{ mcp_url }}</pre><button class="sm ghost" data-copy="c1">Copier</button>
+  <p class="muted small">Puis, dans Claude Code, tapez <code>/mcp</code>, choisissez <em>mcp-fitness</em> et <em>Authenticate</em>.</p>
+  <p><strong>claude.ai / Claude Desktop</strong> : Paramètres → Connecteurs → Ajouter un connecteur personnalisé, URL :</p>
+  <pre id="c2">{{ mcp_url }}</pre><button class="sm ghost" data-copy="c2">Copier</button>
+</div>
+
+<div class="card">
+  <h2>Option 2 · Jeton personnel</h2>
+  <p class="muted">Pour les clients sans OAuth (scripts, autres outils MCP). Le jeton donne accès à <em>vos</em> données Garmin : gardez-le secret.</p>
+  <form method="post" action="/claude/tokens" class="row">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="text" name="name" placeholder="Nom (ex. Claude Code portable)" maxlength="60" style="flex:1;min-width:200px">
+    <button>Créer un jeton</button>
+  </form>
+  {% if tokens %}
+  <table style="margin-top:14px"><tr><th>Nom</th><th class="hide-s">Créé</th><th class="hide-s">Dernière utilisation</th><th></th></tr>
+  {% for t in tokens %}<tr><td>{{ t['name'] }}</td><td class="hide-s">{{ t['created_at']|fdate }}</td><td class="hide-s">{{ t['last_used_at']|fdate }}</td>
+    <td><form method="post" action="/claude/tokens/{{ t['id'] }}/delete" data-confirm="Révoquer ce jeton ?"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger sm">Révoquer</button></form></td></tr>{% endfor %}
+  </table>
+  {% endif %}
+</div>
+{% endblock %}

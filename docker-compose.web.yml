@@ -1,0 +1,23 @@
+# MCP Fitness (web service). Used by Coolify's "Docker Compose" build pack, or:
+#   MCP_FITNESS_PUBLIC_URL=https://fitness.example.com docker compose -f docker-compose.web.yml up -d --build
+services:
+  mcp-fitness:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    restart: unless-stopped
+    environment:
+      # Public HTTPS address users and Claude reach the service at (no trailing slash).
+      - MCP_FITNESS_PUBLIC_URL=${MCP_FITNESS_PUBLIC_URL:?set MCP_FITNESS_PUBLIC_URL}
+      # Optional: restrict the exposed tools, see "Tool filtering" in the README.
+      # - GARMIN_TOOL_PROFILE=${GARMIN_TOOL_PROFILE:-}
+    volumes:
+      - mcp-fitness-data:/data
+    expose:
+      - "8000"
+    # Outside Coolify, publish the port yourself (and put a TLS proxy in front):
+    # ports:
+    #   - "8000:8000"
+
+volumes:
+  mcp-fitness-data:

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Autoriser l'accès · {{ site }}{% endblock %}
+{% block content %}
+<div class="auth">
+  <div class="card">
+    <h1>Autoriser l'accès ?</h1>
+    <p><strong>{{ client_name }}</strong> demande à accéder à vos données Garmin via {{ site }}, en tant que <strong>{{ me['username'] }}</strong>.</p>
+    <p class="muted small">Retour vers : {{ redirect_host }}. L'application pourra lire vos données et effectuer les actions proposées par les outils Garmin.</p>
+    {% if not garmin_connected %}<div class="msg warn">Votre compte Garmin n'est pas encore connecté : <a href="/garmin" target="_blank">connectez-le</a> pour que les outils fonctionnent.</div>{% endif %}
+    <form method="post" action="/oauth/consent" class="row">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="request" value="{{ request_id }}">
+      <button name="decision" value="allow">Autoriser</button>
+      <button name="decision" value="deny" class="ghost">Refuser</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

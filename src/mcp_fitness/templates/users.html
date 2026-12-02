@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Utilisateurs · {{ site }}{% endblock %}
+{% block content %}
+<h1>Utilisateurs</h1>
+{% if error %}<div class="msg err">{{ error }}</div>{% endif %}
+{% if secret %}
+<div class="msg warn"><strong>Compte {{ secret.username }} {{ secret.kind }}.</strong>
+  {{ 'Mot de passe temporaire' if secret.generated else 'Mot de passe défini' }} (affiché une seule fois) :
+  <pre class="secret" id="pw">{{ secret.password }}</pre><button class="sm" data-copy="pw">Copier</button>
+  <p class="small" style="margin-bottom:0">L'utilisateur devra le changer à sa première connexion.</p></div>
+{% endif %}
+
+<div class="card">
+  <table>
+    <tr><th>Utilisateur</th><th class="hide-s">Garmin</th><th class="hide-s">Créé</th><th>Actions</th></tr>
+    {% for u in users %}
+    <tr>
+      <td><strong>{{ u['username'] }}</strong> {% if u['is_admin'] %}<span class="pill">admin</span>{% endif %}
+        {% if u['must_change_password'] %}<span class="pill">mot de passe à changer</span>{% endif %}</td>
+      <td class="hide-s">{% if u['garmin'] %}<span class="pill g">connecté</span>{% else %}<span class="pill">non</span>{% endif %}</td>
+      <td class="hide-s">{{ u['created_at']|fdate }}</td>
+      <td><div class="row">
+        <form method="post" action="/admin/users/{{ u['id'] }}/reset" data-confirm="Générer un mot de passe temporaire pour {{ u['username'] }} ?"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost sm">Réinitialiser</button></form>
+        <form method="post" action="/admin/users/{{ u['id'] }}/admin"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="make_admin" value="{{ 0 if u['is_admin'] else 1 }}"><button class="ghost sm">{{ 'Retirer admin' if u['is_admin'] else 'Rendre admin' }}</button></form>
+        {% if u['id'] != me['id'] %}<form method="post" action="/admin/users/{{ u['id'] }}/delete" data-confirm="Supprimer {{ u['username'] }} et ses jetons Garmin ? Action irréversible."><input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger sm">Supprimer</button></form>{% endif %}
+      </div>
+      <details><summary class="small">Définir un mot de passe</summary>
+        <form method="post" action="/admin/users/{{ u['id'] }}/password" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="text" name="password" placeholder="Nouveau mot de passe" autocomplete="off" style="flex:1;min-width:160px"><button class="sm">Appliquer</button></form></details></td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="card" style="max-width:520px">
+  <h2>Créer un utilisateur</h2>
+  <form method="post" action="/admin/users/create">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="nu">Nom d'utilisateur</label>
+    <input id="nu" type="text" name="username" autocomplete="off" required>
+    <label for="np">Mot de passe initial <span class="muted small">(laisser vide pour en générer un)</span></label>
+    <input id="np" type="text" name="password" autocomplete="off">
+    <label class="check"><input type="checkbox" name="is_admin" value="1"> Administrateur</label>
+    <p><button>Créer</button></p>
+  </form>
+</div>
+{% endblock %}

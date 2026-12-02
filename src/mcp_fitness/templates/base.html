@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ site }}{% endblock %}</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%2300a67e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' d='M2 12h4l3-8 5 16 3-8h5'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#16202a;--muted:#5d6b78;--line:#e1e6ec;--accent:#00a67e;--accent-d:#008766;--accent-t:#fff;--danger:#d64545;--warn:#fff6dc;--warn-l:#e8c76a;--ok:#e3f6ef;--code:#eef1f5}
+@media (prefers-color-scheme:dark){:root{--bg:#10151b;--card:#18202a;--text:#e8edf2;--muted:#93a1af;--line:#2a3541;--accent:#2bc79b;--accent-d:#23ad87;--accent-t:#04231a;--danger:#ff7b7b;--warn:#352d12;--warn-l:#7a6720;--ok:#123328;--code:#222c38}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent-d)}
+header.top{background:var(--card);border-bottom:1px solid var(--line)}
+.bar{max-width:980px;margin:0 auto;padding:0 16px;display:flex;align-items:center;gap:20px;min-height:56px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:1.1rem;color:var(--text);text-decoration:none;display:flex;align-items:center;gap:8px}
+.brand svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+nav a{padding:6px 12px;border-radius:8px;color:var(--muted);text-decoration:none;font-size:.95rem}
+nav a:hover{background:var(--code)}nav a.on{color:var(--text);background:var(--code);font-weight:600}
+.who{display:flex;align-items:center;gap:10px;font-size:.9rem;color:var(--muted)}
+main{max-width:980px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:1.6rem;margin:.2em 0 .6em}h2{font-size:1.15rem;margin:0 0 .6em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+label{display:block;font-weight:600;font-size:.9rem;margin:12px 0 4px}
+input[type=text],input[type=password],input[type=email],textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);font:inherit}
+textarea{min-height:110px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem}
+input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:0}
+.check{display:flex;align-items:center;gap:8px;margin:12px 0;font-weight:400}.check input{width:auto}
+button,.btn{display:inline-block;background:var(--accent);color:var(--accent-t);border:0;border-radius:9px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+button:hover,.btn:hover{background:var(--accent-d)}
+button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}button.ghost:hover{background:var(--code)}
+button.danger{background:transparent;color:var(--danger);border:1px solid var(--danger)}button.danger:hover{background:var(--danger);color:#fff}
+button.sm{padding:5px 10px;font-size:.85rem}
+.msg{padding:12px 14px;border-radius:10px;margin-bottom:16px;border:1px solid var(--line)}
+.msg.err{background:var(--warn);border-color:var(--danger);color:var(--text)}.msg.ok{background:var(--ok);border-color:var(--accent)}.msg.warn{background:var(--warn);border-color:var(--warn-l)}
+.muted{color:var(--muted)}.small{font-size:.88rem}
+code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88rem;background:var(--code);border-radius:7px}
+code{padding:2px 6px}pre{padding:12px 14px;overflow-x:auto;margin:8px 0;position:relative}
+.secret{font-size:1.05rem;word-break:break-all}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:.93rem}th{color:var(--muted);font-weight:600;font-size:.82rem;text-transform:uppercase;letter-spacing:.04em}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.78rem;font-weight:600;background:var(--code);color:var(--muted)}.pill.g{background:var(--ok);color:var(--accent-d)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row form{margin:0}
+.auth{max-width:420px;margin:8vh auto 0}.auth .brand{justify-content:center;font-size:1.4rem;margin-bottom:18px}
+details summary{cursor:pointer;color:var(--accent-d);font-weight:600;margin:8px 0}
+@media (max-width:640px){.hide-s{display:none}.bar{padding-top:8px;padding-bottom:8px}nav{order:3;flex-basis:100%}.who{margin-left:auto}}
+</style>
+</head>
+<body>
+{% if me %}
+<header class="top"><div class="bar">
+  <a class="brand" href="/"><svg viewBox="0 0 24 24"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg>{{ site }}</a>
+  <nav>
+    <a href="/" class="{{ 'on' if path=='/' }}">Accueil</a>
+    <a href="/garmin" class="{{ 'on' if path.startswith('/garmin') }}">Garmin</a>
+    <a href="/claude" class="{{ 'on' if path.startswith('/claude') }}">Claude</a>
+    <a href="/account" class="{{ 'on' if path=='/account' }}">Mon compte</a>
+    {% if me['is_admin'] %}<a href="/admin/users" class="{{ 'on' if path.startswith('/admin') }}">Utilisateurs</a>{% endif %}
+  </nav>
+  <div class="who"><span>{{ me['username'] }}</span>
+    <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost sm">Déconnexion</button></form></div>
+</div></header>
+{% endif %}
+<main>
+{% if flash %}<div class="msg ok">{{ flash }}</div>{% endif %}
+{% block content %}{% endblock %}
+</main>
+<script>
+document.querySelectorAll('[data-copy]').forEach(function(b){b.addEventListener('click',function(){
+  var t=document.getElementById(b.dataset.copy).innerText;
+  navigator.clipboard.writeText(t).then(function(){var o=b.textContent;b.textContent='Copié ✓';setTimeout(function(){b.textContent=o},1500)})})});
+document.querySelectorAll('form[data-confirm]').forEach(function(f){f.addEventListener('submit',function(e){if(!confirm(f.dataset.confirm))e.preventDefault()})});
+</script>
+</body>
+</html>

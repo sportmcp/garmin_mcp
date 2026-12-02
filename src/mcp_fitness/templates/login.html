@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Connexion · {{ site }}{% endblock %}
+{% block content %}
+<div class="auth">
+  <div class="brand"><svg viewBox="0 0 24 24" width="26" height="26" style="stroke:var(--accent);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg>{{ site }}</div>
+  <div class="card">
+    <h1>Connexion</h1>
+    {% if error %}<div class="msg err">{{ error }}</div>{% endif %}
+    <form method="post" action="/login">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="next" value="{{ next }}">
+      <label for="u">Nom d'utilisateur</label>
+      <input id="u" type="text" name="username" value="{{ username }}" autocomplete="username" required autofocus>
+      <label for="p">Mot de passe</label>
+      <input id="p" type="password" name="password" autocomplete="current-password" required>
+      <p><button>Se connecter</button></p>
+    </form>
+  </div>
+</div>
+{% endblock %}

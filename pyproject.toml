@@ -16,14 +16,18 @@ dependencies = [
     # MCPServer). Cap until the server is ported to the new API.
     "mcp>=1.28.1,<2",
     "fitparse>=1.2.0",
+    # Web front-end (mcp_fitness)
+    "jinja2>=3.1",
+    "uvicorn>=0.30",
 ]
 
 [project.scripts]
 garmin-mcp = "garmin_mcp:main"
 garmin-mcp-auth = "garmin_mcp.auth_cli:main"
+mcp-fitness = "mcp_fitness.server:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/garmin_mcp"]
+packages = ["src/garmin_mcp", "src/mcp_fitness"]
 
 [tool.uv]
 dev-dependencies = [
