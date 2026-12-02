@@ -6,6 +6,14 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 8,
+        "date": "2026-12-02",
+        "title": "One LLM block per row",
+        "items": [
+            ("Changed", "LLM setup page: one assistant block per row for easier reading."),
+        ],
+    },
+    {
         "version": 7,
         "date": "2026-12-02",
         "title": "Menu layout fix",
