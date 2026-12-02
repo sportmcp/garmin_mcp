@@ -1,8 +1,12 @@
-"""Release notes shown on /changelog (newest first)."""
+"""Release notes shown on /changelog (newest first).
+
+Version = whole number, incremented by 1 on every commit; keep it equal to
+mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
+"""
 
 CHANGELOG = [
     {
-        "version": "3.0.0",
+        "version": 3,
         "date": "2026-12-02",
         "title": "Service web multi-utilisateurs",
         "items": [

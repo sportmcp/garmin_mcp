@@ -6,4 +6,5 @@ upstream sources can be updated without merge conflicts.
 
 SITE_NAME = "MCP Fitness"
 
-VERSION = "3.0.0"
+# Whole number, +1 on every commit (add the matching entry in changelog.py).
+VERSION = 3

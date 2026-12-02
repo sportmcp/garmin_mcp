@@ -131,10 +131,17 @@ def test_password_change_logs_out_other_sessions(client):
 def test_version_in_header_and_public_changelog(client):
     from mcp_fitness import VERSION
 
-    assert VERSION.startswith("3.")
+    assert isinstance(VERSION, int) and VERSION >= 3
     assert f"v{VERSION}" in client.get("/changelog").text  # public, even before setup
     make_admin(client)
     home = client.get("/").text
     assert f'href="/changelog"' in home and f"v{VERSION}" in home
     page = client.get("/changelog").text
     assert "Journal des modifications" in page and "Service web multi-utilisateurs" in page
+
+
+def test_changelog_head_matches_version():
+    from mcp_fitness import VERSION
+    from mcp_fitness.changelog import CHANGELOG
+
+    assert CHANGELOG[0]["version"] == VERSION
