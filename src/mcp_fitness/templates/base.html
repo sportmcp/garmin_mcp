@@ -12,17 +12,17 @@
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 a{color:var(--accent-d)}
 header.top{background:var(--card);border-bottom:1px solid var(--line)}
-.bar{max-width:980px;margin:0 auto;padding:0 16px;display:flex;align-items:center;gap:20px;min-height:56px;flex-wrap:wrap}
+.bar{max-width:1080px;margin:0 auto;padding:0 16px;display:flex;align-items:center;gap:20px;min-height:56px;flex-wrap:wrap;column-gap:12px}
 .brand{font-weight:700;font-size:1.1rem;color:var(--text);text-decoration:none;display:flex;align-items:center;gap:8px}
 .brand svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
-nav a{padding:6px 12px;border-radius:8px;color:var(--muted);text-decoration:none;font-size:.95rem}
+nav{display:flex;gap:2px;flex-wrap:wrap;flex:1}
+nav a{white-space:nowrap;padding:6px 9px;border-radius:8px;color:var(--muted);text-decoration:none;font-size:.95rem}
 nav a:hover{background:var(--code)}nav a.on{color:var(--text);background:var(--code);font-weight:600}
 .ver{font-size:.78rem;font-weight:600;color:var(--accent-d);background:var(--ok);border-radius:99px;padding:2px 9px;text-decoration:none;margin-left:-10px}.ver:hover{background:var(--code)}
 .lang a{color:var(--muted);text-decoration:none;font-size:.8rem;font-weight:600;padding:2px 5px;border-radius:6px}.lang a.cur{color:var(--text);background:var(--code)}.lang a:hover{background:var(--code)}
 .foot{text-align:center;color:var(--muted);font-size:.82rem;padding:0 16px 32px}.foot a{color:var(--muted)}
 .who{display:flex;align-items:center;gap:10px;font-size:.9rem;color:var(--muted)}
-main{max-width:980px;margin:0 auto;padding:24px 16px 64px}
+main{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
 h1{font-size:1.6rem;margin:.2em 0 .6em}h2{font-size:1.15rem;margin:0 0 .6em}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
@@ -75,7 +75,7 @@ details summary{cursor:pointer;color:var(--accent-d);font-weight:600;margin:8px 
 <script>
 document.querySelectorAll('[data-copy]').forEach(function(b){b.addEventListener('click',function(){
   var t=document.getElementById(b.dataset.copy).innerText;
-  navigator.clipboard.writeText(t).then(function(){var o=b.textContent;b.textContent='Copié ✓';setTimeout(function(){b.textContent=o},1500)})})});
+  navigator.clipboard.writeText(t).then(function(){var o=b.textContent;b.textContent={{ (_('Copied')~' ✓')|tojson }};setTimeout(function(){b.textContent=o},1500)})})});
 document.querySelectorAll('form[data-confirm]').forEach(function(f){f.addEventListener('submit',function(e){if(!confirm(f.dataset.confirm))e.preventDefault()})});
 </script>
 </body>

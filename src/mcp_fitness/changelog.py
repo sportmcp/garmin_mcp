@@ -6,6 +6,14 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 7,
+        "date": "2026-12-02",
+        "title": "Menu layout fix",
+        "items": [
+            ("Fixed", "The navigation menu no longer wraps onto two lines in French."),
+        ],
+    },
+    {
         "version": 6,
         "date": "2026-12-02",
         "title": "English interface and language selector",
