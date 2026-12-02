@@ -68,3 +68,14 @@ def test_llm_page_block_order_and_legacy_url(client):
 def test_web_login_time_is_recorded(client):
     make_admin(client)  # setup signs the admin in
     assert client.app_state["db"].get_user_by_name("admin")["last_login_at"] is not None
+
+
+def test_new_token_is_inserted_in_examples(client):
+    make_admin(client)
+    page = client.get("/llm").text
+    assert "Bearer mcpf_YOUR_TOKEN" in page
+    assert page.index("Personal tokens") < page.index("<h2>Claude</h2>")
+    r = post(client, "/llm/tokens", {"name": "laptop"})
+    token = re.search(r"mcpf_[A-Za-z0-9_\-]+", r.text).group(0)
+    assert token != "mcpf_YOUR_TOKEN"
+    assert f"Bearer {token}" in r.text and r.text.count(token) >= 5

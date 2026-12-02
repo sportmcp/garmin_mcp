@@ -6,6 +6,15 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 9,
+        "date": "2026-12-02",
+        "title": "Tokens first on the LLM setup page",
+        "items": [
+            ("Changed", "LLM setup page: token creation is now at the top."),
+            ("New", "A freshly created token is inserted directly into every example to copy."),
+        ],
+    },
+    {
         "version": 8,
         "date": "2026-12-02",
         "title": "One LLM block per row",

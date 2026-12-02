@@ -6,15 +6,33 @@
   {% else %}<span class="pill">{{ _("not connected") }}</span>{% endif %}
 {% endmacro %}
 {% block content %}
+{% set tok = new_token or "mcpf_YOUR_TOKEN" %}
 <h1>{{ _("LLM setup") }}</h1>
 <p class="muted">{{ _("One block per assistant. The server address is always the same:") }}
   <code id="mcpurl">{{ mcp_url }}</code> <button class="sm ghost" data-copy="mcpurl">{{ _("Copy") }}</button></p>
 
-{% if new_token %}
-<div class="msg warn"><strong>{{ _("Token “{name}” created.").format(name=new_token_name) }}</strong> {{ _("Copy it now: it will not be shown again.") }}
-  <pre class="secret" id="tk">{{ new_token }}</pre><button class="sm" data-copy="tk">{{ _("Copy") }}</button>
-  <p class="small" style="margin-bottom:0">{{ _("Replace mcpf_YOUR_TOKEN with this token in the examples below.") }}</p></div>
-{% endif %}
+
+<div class="card" style="margin-bottom:18px">
+  <h2>{{ _("Personal tokens") }}</h2>
+  {% if new_token %}
+  <div class="msg warn"><strong>{{ _("Token “{name}” created.").format(name=new_token_name) }}</strong> {{ _("Copy it now: it will not be shown again.") }}
+    <pre class="secret" id="tk">{{ new_token }}</pre><button class="sm" data-copy="tk">{{ _("Copy") }}</button>
+    <p class="small" style="margin-bottom:0">{{ _("The examples below now contain this token, ready to copy.") }}</p></div>
+  {% endif %}
+
+  <p class="muted small">{{ _("Usable by any LLM without OAuth. A token gives access to your Garmin data: keep it secret. Name it after the assistant (“Claude Code laptop”): it helps recognise its usage.") }}</p>
+  <form method="post" action="/llm/tokens" class="row">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="text" name="name" placeholder="{{ _('Token name') }}" maxlength="60" style="flex:1;min-width:200px">
+    <button>{{ _("Create a token") }}</button>
+  </form>
+  {% if tokens %}
+  <table style="margin-top:14px"><tr><th>{{ _("Name") }}</th><th class="hide-s">{{ _("Created") }}</th><th class="hide-s">{{ _("Last used") }}</th><th></th></tr>
+  {% for t in tokens %}<tr><td>{{ t['name'] }}</td><td class="hide-s">{{ t['created_at']|fdate }}</td><td class="hide-s">{{ t['last_used_at']|ago }}</td>
+    <td><form method="post" action="/llm/tokens/{{ t['id'] }}/delete" data-confirm="{{ _('Revoke this token?') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger sm">{{ _("Revoke") }}</button></form></td></tr>{% endfor %}
+  </table>
+  {% endif %}
+</div>
 
 <div class="grid llm">
   <section class="card"><h2>Claude</h2><p>{{ status('Claude') }}</p>
@@ -23,7 +41,7 @@
     <p class="muted small">{{ _("Then in Claude Code: /mcp → mcp-fitness → Authenticate.") }}</p>
     <p class="small"><strong>{{ _("Claude Code with a token") }}</strong>:</p>
     <pre id="a2">claude mcp add --transport http mcp-fitness {{ mcp_url }} \
-  --header "Authorization: Bearer mcpf_YOUR_TOKEN"</pre><button class="sm ghost" data-copy="a2">{{ _("Copy") }}</button>
+  --header "Authorization: Bearer {{ tok }}"</pre><button class="sm ghost" data-copy="a2">{{ _("Copy") }}</button>
     <p class="small"><strong>claude.ai / Claude Desktop</strong>: {{ _("Settings → Connectors → Add custom connector → URL above.") }}</p>
   </section>
 
@@ -33,7 +51,7 @@
   "mcpServers": {
     "mcp-fitness": {
       "httpUrl": "{{ mcp_url }}",
-      "headers": { "Authorization": "Bearer mcpf_YOUR_TOKEN" }
+      "headers": { "Authorization": "Bearer {{ tok }}" }
     }
   }
 }</pre><button class="sm ghost" data-copy="b1">{{ _("Copy") }}</button>
@@ -54,7 +72,7 @@
   "mcpServers": {
     "mcp-fitness": {
       "url": "{{ mcp_url }}",
-      "headers": { "Authorization": "Bearer mcpf_YOUR_TOKEN" }
+      "headers": { "Authorization": "Bearer {{ tok }}" }
     }
   }
 }</pre><button class="sm ghost" data-copy="c1">{{ _("Copy") }}</button>
@@ -67,7 +85,7 @@
     "mcp-fitness": {
       "type": "http",
       "url": "{{ mcp_url }}",
-      "headers": { "Authorization": "Bearer mcpf_YOUR_TOKEN" }
+      "headers": { "Authorization": "Bearer {{ tok }}" }
     }
   }
 }</pre><button class="sm ghost" data-copy="d1">{{ _("Copy") }}</button>
@@ -80,19 +98,4 @@
   </section>
 </div>
 
-<div class="card">
-  <h2>{{ _("Personal tokens") }}</h2>
-  <p class="muted small">{{ _("Usable by any LLM without OAuth. A token gives access to your Garmin data: keep it secret. Name it after the assistant (“Claude Code laptop”): it helps recognise its usage.") }}</p>
-  <form method="post" action="/llm/tokens" class="row">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <input type="text" name="name" placeholder="{{ _('Token name') }}" maxlength="60" style="flex:1;min-width:200px">
-    <button>{{ _("Create a token") }}</button>
-  </form>
-  {% if tokens %}
-  <table style="margin-top:14px"><tr><th>{{ _("Name") }}</th><th class="hide-s">{{ _("Created") }}</th><th class="hide-s">{{ _("Last used") }}</th><th></th></tr>
-  {% for t in tokens %}<tr><td>{{ t['name'] }}</td><td class="hide-s">{{ t['created_at']|fdate }}</td><td class="hide-s">{{ t['last_used_at']|ago }}</td>
-    <td><form method="post" action="/llm/tokens/{{ t['id'] }}/delete" data-confirm="{{ _('Revoke this token?') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger sm">{{ _("Revoke") }}</button></form></td></tr>{% endfor %}
-  </table>
-  {% endif %}
-</div>
 {% endblock %}
