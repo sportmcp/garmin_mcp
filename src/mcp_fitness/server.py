@@ -6,6 +6,7 @@ import sys
 
 from .config import Settings, load_settings
 from .db import Database
+from .downloads import DownloadStore
 from .garmin_pool import GarminPool
 from .mcp_app import build_mcp
 from .oauth import FitnessOAuthProvider
@@ -18,10 +19,11 @@ def create_app(settings: Settings | None = None):
     db = Database(settings.db_path)
     pool = GarminPool(settings.garmin_dir)
     provider = FitnessOAuthProvider(db, settings.public_url)
-    fastmcp = build_mcp(settings, db, pool, provider)
+    store = DownloadStore(settings.data_dir / "downloads")
+    fastmcp = build_mcp(settings, db, pool, provider, store)
     app = fastmcp.streamable_http_app()  # /mcp + OAuth endpoints (/authorize, /token, ...)
-    app.router.routes.extend(WebApp(settings, db, pool, provider).routes())
-    app.state.fitness = {"db": db, "pool": pool, "settings": settings, "provider": provider}
+    app.router.routes.extend(WebApp(settings, db, pool, provider, store).routes())
+    app.state.fitness = {"db": db, "pool": pool, "settings": settings, "provider": provider, "store": store}
     return app
 
 

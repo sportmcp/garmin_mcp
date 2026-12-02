@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Claude · {{ site }}{% endblock %}
 {% block content %}
-<h1>Connecter Claude</h1>
+<h1>Connecter un assistant</h1>
 
 {% if new_token %}
 <div class="msg warn"><strong>Jeton « {{ new_token_name }} » créé.</strong> Copiez-le maintenant : il ne sera plus affiché.
@@ -35,5 +35,39 @@
     <td><form method="post" action="/claude/tokens/{{ t['id'] }}/delete" data-confirm="Révoquer ce jeton ?"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger sm">Révoquer</button></form></td></tr>{% endfor %}
   </table>
   {% endif %}
+</div>
+
+<div class="card">
+  <h2>Autres assistants (ChatGPT, Gemini, Cursor…)</h2>
+  <p class="muted small">Tout client compatible MCP « HTTP streamable » fonctionne. Les menus évoluent vite : si un libellé a changé, cherchez « MCP », « connecteur » ou « serveur distant » dans les réglages.</p>
+  <details><summary>ChatGPT</summary>
+    <ol class="small"><li>Réglages → Connecteurs (ou Apps) → <em>Avancé</em> → activez le <strong>mode développeur</strong>. Sur les offres Team / Enterprise, un administrateur de l'espace de travail doit d'abord l'autoriser.</li>
+    <li>Créez un connecteur personnalisé : nom <code>MCP Fitness</code>, URL du serveur :<pre id="g1">{{ mcp_url }}</pre><button class="sm ghost" data-copy="g1">Copier</button></li>
+    <li>Authentification : <strong>OAuth</strong>. ChatGPT s'enregistre seul et ouvre cette page : connectez-vous et autorisez.</li>
+    <li>Dans une conversation, activez le connecteur via le menu « + » (mode développeur).</li></ol>
+  </details>
+  <details><summary>Gemini CLI</summary>
+    <p class="small">Dans <code>~/.gemini/settings.json</code> (jeton personnel, option 2) :</p>
+<pre id="g2">{
+  "mcpServers": {
+    "mcp-fitness": {
+      "httpUrl": "{{ mcp_url }}",
+      "headers": { "Authorization": "Bearer mcpf_VOTRE_JETON" }
+    }
+  }
+}</pre><button class="sm ghost" data-copy="g2">Copier</button>
+    <p class="small muted">Gemini CLI sait aussi découvrir l'OAuth : avec seulement <code>"url"</code> (sans <code>headers</code>), lancez <code>/mcp auth mcp-fitness</code>. L'application Gemini grand public ne propose pas, à notre connaissance, de serveur MCP personnalisé.</p>
+  </details>
+  <details><summary>Cursor, VS Code et autres clients</summary>
+    <p class="small">Format <code>mcp.json</code> courant :</p>
+<pre id="g3">{
+  "mcpServers": {
+    "mcp-fitness": {
+      "url": "{{ mcp_url }}",
+      "headers": { "Authorization": "Bearer mcpf_VOTRE_JETON" }
+    }
+  }
+}</pre><button class="sm ghost" data-copy="g3">Copier</button>
+  </details>
 </div>
 {% endblock %}

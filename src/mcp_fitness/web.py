@@ -11,7 +11,7 @@ from urllib.parse import quote, unquote, urlparse
 import anyio
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
+from starlette.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from starlette.routing import Route
 
 from . import SITE_NAME
@@ -86,8 +86,10 @@ class WebApp:
         db: Database,
         pool: GarminPool,
         provider: FitnessOAuthProvider,
+        store=None,
     ):
         self.s, self.db, self.pool, self.provider = settings, db, pool, provider
+        self.store = store
         self.throttle = Throttle()
         self.env = Environment(
             loader=FileSystemLoader(Path(__file__).parent / "templates"),
@@ -122,6 +124,7 @@ class WebApp:
             r("/admin/users/{uid:int}/admin", self.user_admin, ("POST",)),
             r("/admin/users/{uid:int}/delete", self.user_delete, ("POST",)),
             r("/oauth/consent", self.consent, ("GET", "POST")),
+            r("/files/{token}/{name}", self.download),
         ]
 
     def render(self, request: Request, template: str, status: int = 200, **ctx) -> Response:
@@ -222,6 +225,18 @@ class WebApp:
     @staticmethod
     def client_ip(request: Request) -> str:
         return request.client.host if request.client else "?"
+
+    # ------------------------------------------------------------------ file links
+    async def download(self, request: Request):
+        found = self.store.get(request.path_params["token"]) if self.store else None
+        if not found:
+            return PlainTextResponse("Lien expiré ou invalide.", status_code=404)
+        path, name, mime = found
+        return FileResponse(
+            path, media_type=mime, filename=name,
+            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+                     "Content-Security-Policy": "sandbox"},
+        )
 
     # ------------------------------------------------------------------ basic pages
     async def healthz(self, request):

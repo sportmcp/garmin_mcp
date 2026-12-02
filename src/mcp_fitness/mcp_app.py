@@ -77,7 +77,7 @@ def _garmin_modules():
             yield module
 
 
-def build_mcp(settings, db, pool: GarminPool, provider: FitnessOAuthProvider) -> FastMCP:
+def build_mcp(settings, db, pool: GarminPool, provider: FitnessOAuthProvider, store=None) -> FastMCP:
     client = _GarminProxy(UserClientRouter(pool, db))
     enabled, disabled = _resolve_tool_filters()
     profile = _resolve_tool_profile()
@@ -107,4 +107,8 @@ def build_mcp(settings, db, pool: GarminPool, provider: FitnessOAuthProvider) ->
             module.register_tools(app)
         if hasattr(module, "register_resources"):
             module.register_resources(app)
+    if store is not None:
+        from .file_tools import register_file_tools
+
+        register_file_tools(fastmcp, client, store, settings.public_url)
     return fastmcp
