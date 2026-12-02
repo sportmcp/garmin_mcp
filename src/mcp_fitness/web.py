@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import hmac
 import re
+import tempfile
 import time
+import zipfile
 from pathlib import Path
 from urllib.parse import quote, unquote, urlparse
 
@@ -12,6 +14,7 @@ import anyio
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from starlette.requests import Request
 from starlette.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse, Response
+from starlette.background import BackgroundTask
 from starlette.routing import Route
 
 from . import SITE_NAME, VERSION
@@ -134,6 +137,7 @@ class WebApp:
             r("/llm/tokens/{token_id:int}/delete", self.token_delete, ("POST",)),
             r("/account", self.account, ("GET", "POST")),
             r("/admin/users", self.users),
+            r("/admin/backup/{kind}", self.backup, ("POST",)),
             r("/admin/users/create", self.user_create, ("POST",)),
             r("/admin/users/{uid:int}/reset", self.user_reset, ("POST",)),
             r("/admin/users/{uid:int}/password", self.user_password, ("POST",)),
@@ -613,6 +617,40 @@ class WebApp:
             return self._users_response(request, 400, error="Impossible de supprimer le dernier administrateur.")
         self.pool.disconnect(uid)
         return self.redirect("/admin/users", f"Utilisateur {target['username']} supprimé.")
+
+    async def backup(self, request: Request):
+        """Admin-only download: ``db`` (SQLite file) or ``full`` (zip with Garmin tokens)."""
+        user, resp = await self.guard(request, admin=True)
+        if resp:
+            return resp
+        if await self.form(request) is None:
+            return await self.bad_form(request)
+        kind = request.path_params["kind"]
+        if kind not in ("db", "full"):
+            return self.render(request, "error.html", 404, message="Sauvegarde inconnue.")
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        workdir = tempfile.mkdtemp(prefix="mf-backup-")
+        snap = Path(workdir) / "mcp_fitness.sqlite3"
+        await anyio.to_thread.run_sync(self.db.snapshot, snap)
+        if kind == "db":
+            path, name, mime = snap, f"mcp-fitness-{stamp}.sqlite3", "application/vnd.sqlite3"
+        else:
+            path, name, mime = Path(workdir) / "backup.zip", f"mcp-fitness-backup-{stamp}.zip", "application/zip"
+
+            def build():
+                with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+                    z.write(snap, "mcp_fitness.sqlite3")
+                    for f in sorted(self.pool.base_dir.glob("*/garmin_tokens.json")):
+                        z.write(f, f"garmin/{f.parent.name}/{f.name}")
+
+            await anyio.to_thread.run_sync(build)
+        import shutil
+
+        return FileResponse(
+            path, media_type=mime, filename=name,
+            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+            background=BackgroundTask(shutil.rmtree, workdir, ignore_errors=True),
+        )
 
     # ------------------------------------------------------------------ OAuth consent
     async def consent(self, request: Request):

@@ -6,6 +6,15 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 5,
+        "date": "2026-12-02",
+        "title": "Sauvegarde téléchargeable",
+        "items": [
+            ("Nouveau", "Page Utilisateurs (admin) : téléchargement de la base SQLite, ou d'une sauvegarde complète .zip (base + jetons Garmin)."),
+            ("Corrigé", "Volume persistant : montage sur /data (les données survivent aux déploiements)."),
+        ],
+    },
+    {
         "version": 4,
         "date": "2026-12-02",
         "title": "Configuration LLM et statistiques",

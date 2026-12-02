@@ -265,3 +265,12 @@ class Database:
         for r in rows:
             out.setdefault(r["user_id"], []).append(r)
         return out
+
+    def snapshot(self, dest: Path) -> None:
+        """Consistent copy of the live database (safe while the app is serving)."""
+        with self.connect() as src:
+            out = sqlite3.connect(dest)
+            try:
+                src.backup(out)
+            finally:
+                out.close()
