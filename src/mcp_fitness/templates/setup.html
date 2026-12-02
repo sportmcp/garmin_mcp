@@ -1,21 +1,21 @@
 {% extends "base.html" %}
-{% block title %}Installation · {{ site }}{% endblock %}
+{% block title %}{{ _("Setup") }} · {{ site }}{% endblock %}
 {% block content %}
 <div class="auth">
   <div class="brand"><svg viewBox="0 0 24 24" width="26" height="26" style="stroke:var(--accent);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg>{{ site }}</div>
   <div class="card">
-    <h1>Bienvenue</h1>
-    <p class="muted">Aucun utilisateur n'existe encore. Créez le compte <strong>administrateur</strong> : il pourra ensuite ajouter les autres utilisateurs.</p>
+    <h1>{{ _("Welcome") }}</h1>
+    <p class="muted">{{ _("No user exists yet. Create the administrator account: it will be able to add the other users.") }}</p>
     {% if error %}<div class="msg err">{{ error }}</div>{% endif %}
     <form method="post" action="/setup">
       <input type="hidden" name="csrf" value="{{ csrf }}">
-      <label for="u">Nom d'utilisateur</label>
+      <label for="u">{{ _("Username") }}</label>
       <input id="u" type="text" name="username" value="{{ username }}" autocomplete="username" required autofocus>
-      <label for="p">Mot de passe <span class="muted small">(10 caractères minimum)</span></label>
+      <label for="p">{{ _("Password") }} <span class="muted small">{{ _("(at least 10 characters)") }}</span></label>
       <input id="p" type="password" name="password" autocomplete="new-password" required>
-      <label for="c">Confirmer le mot de passe</label>
+      <label for="c">{{ _("Confirm password") }}</label>
       <input id="c" type="password" name="confirm" autocomplete="new-password" required>
-      <p><button>Créer l'administrateur</button></p>
+      <p><button>{{ _("Create the administrator") }}</button></p>
     </form>
   </div>
 </div>

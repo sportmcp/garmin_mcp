@@ -63,7 +63,7 @@ class UsageMiddleware:
 
             row = self.db.lookup_api_token(token_digest(credential.strip()))
             name = row["name"] if row else None
-            label, via = identify(None, agent, name), f"Jeton « {name} »"
+            label, via = identify(None, agent, name), f"token:{name}"
         else:
             client = await self.provider.get_client(token.client_id)
             label, via = identify(client.client_name if client else None, agent), "OAuth"

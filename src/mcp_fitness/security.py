@@ -7,6 +7,8 @@ import hashlib
 import hmac
 import secrets
 
+from .i18n import _
+
 _N, _R, _P = 2**14, 8, 1
 MIN_PASSWORD_LENGTH = 10
 
@@ -61,5 +63,5 @@ def generate_password() -> str:
 
 def password_problem(password: str) -> str | None:
     if len(password) < MIN_PASSWORD_LENGTH:
-        return f"Le mot de passe doit contenir au moins {MIN_PASSWORD_LENGTH} caractères."
+        return _("The password must be at least {n} characters long.").format(n=MIN_PASSWORD_LENGTH)
     return None

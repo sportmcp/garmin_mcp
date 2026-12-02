@@ -1,97 +1,97 @@
 {% extends "base.html" %}
-{% block title %}Configuration LLM · {{ site }}{% endblock %}
+{% block title %}{{ _("LLM setup") }} · {{ site }}{% endblock %}
 {% macro status(label) %}
-  {% if usage.get(label) %}<span class="pill g">connecté</span>
-  <span class="muted small">dernière utilisation {{ usage[label]['last_seen']|ago }}</span>
-  {% else %}<span class="pill">non connecté</span>{% endif %}
+  {% if usage.get(label) %}<span class="pill g">{{ _("connected") }}</span>
+  <span class="muted small">{{ _("last used {when}").format(when=usage[label]['last_seen']|ago) }}</span>
+  {% else %}<span class="pill">{{ _("not connected") }}</span>{% endif %}
 {% endmacro %}
 {% block content %}
-<h1>Configuration d'un LLM</h1>
-<p class="muted">Un bloc par assistant. L'adresse du serveur est toujours la même :
-  <code id="mcpurl">{{ mcp_url }}</code> <button class="sm ghost" data-copy="mcpurl">Copier</button></p>
+<h1>{{ _("LLM setup") }}</h1>
+<p class="muted">{{ _("One block per assistant. The server address is always the same:") }}
+  <code id="mcpurl">{{ mcp_url }}</code> <button class="sm ghost" data-copy="mcpurl">{{ _("Copy") }}</button></p>
 
 {% if new_token %}
-<div class="msg warn"><strong>Jeton « {{ new_token_name }} » créé.</strong> Copiez-le maintenant : il ne sera plus affiché.
-  <pre class="secret" id="tk">{{ new_token }}</pre><button class="sm" data-copy="tk">Copier</button>
-  <p class="small" style="margin-bottom:0">Remplacez <code>mcpf_VOTRE_JETON</code> par ce jeton dans les exemples ci-dessous.</p></div>
+<div class="msg warn"><strong>{{ _("Token “{name}” created.").format(name=new_token_name) }}</strong> {{ _("Copy it now: it will not be shown again.") }}
+  <pre class="secret" id="tk">{{ new_token }}</pre><button class="sm" data-copy="tk">{{ _("Copy") }}</button>
+  <p class="small" style="margin-bottom:0">{{ _("Replace mcpf_YOUR_TOKEN with this token in the examples below.") }}</p></div>
 {% endif %}
 
 <div class="grid llm">
   <section class="card"><h2>Claude</h2><p>{{ status('Claude') }}</p>
-    <p class="small"><strong>Claude Code</strong> (OAuth, sans jeton à copier) :</p>
-    <pre id="a1">claude mcp add --transport http mcp-fitness {{ mcp_url }}</pre><button class="sm ghost" data-copy="a1">Copier</button>
-    <p class="muted small">Puis dans Claude Code : <code>/mcp</code> → <em>mcp-fitness</em> → <em>Authenticate</em>.</p>
-    <p class="small"><strong>Claude Code avec un jeton</strong> :</p>
+    <p class="small"><strong>Claude Code</strong> {{ _("(OAuth, no token to copy):") }}</p>
+    <pre id="a1">claude mcp add --transport http mcp-fitness {{ mcp_url }}</pre><button class="sm ghost" data-copy="a1">{{ _("Copy") }}</button>
+    <p class="muted small">{{ _("Then in Claude Code: /mcp → mcp-fitness → Authenticate.") }}</p>
+    <p class="small"><strong>{{ _("Claude Code with a token") }}</strong>:</p>
     <pre id="a2">claude mcp add --transport http mcp-fitness {{ mcp_url }} \
-  --header "Authorization: Bearer mcpf_VOTRE_JETON"</pre><button class="sm ghost" data-copy="a2">Copier</button>
-    <p class="small"><strong>claude.ai / Claude Desktop</strong> : Paramètres → Connecteurs → Ajouter un connecteur personnalisé → URL ci-dessus.</p>
+  --header "Authorization: Bearer mcpf_YOUR_TOKEN"</pre><button class="sm ghost" data-copy="a2">{{ _("Copy") }}</button>
+    <p class="small"><strong>claude.ai / Claude Desktop</strong>: {{ _("Settings → Connectors → Add custom connector → URL above.") }}</p>
   </section>
 
   <section class="card"><h2>Gemini</h2><p>{{ status('Gemini') }}</p>
-    <p class="small"><strong>Gemini CLI</strong> — dans <code>~/.gemini/settings.json</code> :</p>
+    <p class="small"><strong>Gemini CLI</strong> — {{ _("in ~/.gemini/settings.json:") }}</p>
 <pre id="b1">{
   "mcpServers": {
     "mcp-fitness": {
       "httpUrl": "{{ mcp_url }}",
-      "headers": { "Authorization": "Bearer mcpf_VOTRE_JETON" }
+      "headers": { "Authorization": "Bearer mcpf_YOUR_TOKEN" }
     }
   }
-}</pre><button class="sm ghost" data-copy="b1">Copier</button>
-    <p class="muted small">Pour l'OAuth : mettez seulement <code>"url"</code> (sans <code>headers</code>) puis lancez <code>/mcp auth mcp-fitness</code>. L'application Gemini grand public ne propose pas, à notre connaissance, de serveur MCP personnalisé.</p>
+}</pre><button class="sm ghost" data-copy="b1">{{ _("Copy") }}</button>
+    <p class="muted small">{{ _("For OAuth: set only \"url\" (no headers) then run /mcp auth mcp-fitness. The consumer Gemini app does not, to our knowledge, offer custom MCP servers.") }}</p>
   </section>
 
   <section class="card"><h2>ChatGPT</h2><p>{{ status('ChatGPT') }}</p>
-    <ol class="small"><li>Réglages → Connecteurs (ou Apps) → <em>Avancé</em> → activez le <strong>mode développeur</strong> (sur Team / Enterprise, un administrateur doit l'autoriser).</li>
-    <li>Créez un connecteur personnalisé nommé <code>MCP Fitness</code> avec l'URL du serveur.</li>
-    <li>Authentification : <strong>OAuth</strong> — ChatGPT s'enregistre seul et ouvre cette page : connectez-vous et autorisez.</li>
-    <li>Dans une conversation, activez le connecteur depuis le menu « + ».</li></ol>
-    <p class="muted small">Les menus d'OpenAI changent souvent ; cherchez « connecteur » ou « MCP » si un libellé diffère.</p>
+    <ol class="small"><li>{{ _("Settings → Connectors (or Apps) → Advanced → enable developer mode (on Team / Enterprise, an administrator must allow it).") }}</li>
+    <li>{{ _("Create a custom connector named MCP Fitness with the server URL above.") }}</li>
+    <li>{{ _("Authentication: OAuth — ChatGPT registers itself and opens this site: sign in and authorize.") }}</li>
+    <li>{{ _("In a conversation, enable the connector from the “+” menu.") }}</li></ol>
+    <p class="muted small">{{ _("OpenAI's menus change often; look for “connector” or “MCP” if a label differs.") }}</p>
   </section>
 
   <section class="card"><h2>Cursor</h2><p>{{ status('Cursor') }}</p>
-    <p class="small">Dans <code>~/.cursor/mcp.json</code> (ou <code>.cursor/mcp.json</code> du projet) :</p>
+    <p class="small">{{ _("In ~/.cursor/mcp.json (or .cursor/mcp.json in the project):") }}</p>
 <pre id="c1">{
   "mcpServers": {
     "mcp-fitness": {
       "url": "{{ mcp_url }}",
-      "headers": { "Authorization": "Bearer mcpf_VOTRE_JETON" }
+      "headers": { "Authorization": "Bearer mcpf_YOUR_TOKEN" }
     }
   }
-}</pre><button class="sm ghost" data-copy="c1">Copier</button>
+}</pre><button class="sm ghost" data-copy="c1">{{ _("Copy") }}</button>
   </section>
 
   <section class="card"><h2>VS Code (Copilot)</h2><p>{{ status('VS Code') }}</p>
-    <p class="small">Dans <code>.vscode/mcp.json</code> :</p>
+    <p class="small">{{ _("In .vscode/mcp.json:") }}</p>
 <pre id="d1">{
   "servers": {
     "mcp-fitness": {
       "type": "http",
       "url": "{{ mcp_url }}",
-      "headers": { "Authorization": "Bearer mcpf_VOTRE_JETON" }
+      "headers": { "Authorization": "Bearer mcpf_YOUR_TOKEN" }
     }
   }
-}</pre><button class="sm ghost" data-copy="d1">Copier</button>
+}</pre><button class="sm ghost" data-copy="d1">{{ _("Copy") }}</button>
   </section>
 
-  <section class="card"><h2>Autre client MCP</h2>
-    <p class="small">Tout client MCP « HTTP streamable » convient : URL du serveur + soit l'OAuth (découverte automatique), soit l'en-tête <code>Authorization: Bearer mcpf_VOTRE_JETON</code>.</p>
+  <section class="card"><h2>{{ _("Other MCP client") }}</h2>
+    <p class="small">{{ _("Any “streamable HTTP” MCP client works: server URL plus either OAuth (automatic discovery) or the header Authorization: Bearer mcpf_YOUR_TOKEN.") }}</p>
     {% for label, u in usage.items() if label not in ['Claude','Gemini','ChatGPT','Cursor','VS Code'] %}
-    <p class="small"><span class="pill g">{{ label }}</span> dernière utilisation {{ u['last_seen']|ago }}</p>{% endfor %}
+    <p class="small"><span class="pill g">{{ label }}</span> {{ _("last used {when}").format(when=u['last_seen']|ago) }}</p>{% endfor %}
   </section>
 </div>
 
 <div class="card">
-  <h2>Jetons personnels</h2>
-  <p class="muted small">Utilisables par n'importe quel LLM sans OAuth. Un jeton donne accès à <em>vos</em> données Garmin : gardez-le secret. Nommez-le d'après l'assistant (« Claude Code portable ») : cela aide à reconnaître son utilisation.</p>
+  <h2>{{ _("Personal tokens") }}</h2>
+  <p class="muted small">{{ _("Usable by any LLM without OAuth. A token gives access to your Garmin data: keep it secret. Name it after the assistant (“Claude Code laptop”): it helps recognise its usage.") }}</p>
   <form method="post" action="/llm/tokens" class="row">
     <input type="hidden" name="csrf" value="{{ csrf }}">
-    <input type="text" name="name" placeholder="Nom du jeton" maxlength="60" style="flex:1;min-width:200px">
-    <button>Créer un jeton</button>
+    <input type="text" name="name" placeholder="{{ _('Token name') }}" maxlength="60" style="flex:1;min-width:200px">
+    <button>{{ _("Create a token") }}</button>
   </form>
   {% if tokens %}
-  <table style="margin-top:14px"><tr><th>Nom</th><th class="hide-s">Créé</th><th class="hide-s">Dernière utilisation</th><th></th></tr>
+  <table style="margin-top:14px"><tr><th>{{ _("Name") }}</th><th class="hide-s">{{ _("Created") }}</th><th class="hide-s">{{ _("Last used") }}</th><th></th></tr>
   {% for t in tokens %}<tr><td>{{ t['name'] }}</td><td class="hide-s">{{ t['created_at']|fdate }}</td><td class="hide-s">{{ t['last_used_at']|ago }}</td>
-    <td><form method="post" action="/llm/tokens/{{ t['id'] }}/delete" data-confirm="Révoquer ce jeton ?"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger sm">Révoquer</button></form></td></tr>{% endfor %}
+    <td><form method="post" action="/llm/tokens/{{ t['id'] }}/delete" data-confirm="{{ _('Revoke this token?') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger sm">{{ _("Revoke") }}</button></form></td></tr>{% endfor %}
   </table>
   {% endif %}
 </div>

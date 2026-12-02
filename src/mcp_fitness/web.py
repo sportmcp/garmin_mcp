@@ -18,6 +18,7 @@ from starlette.background import BackgroundTask
 from starlette.routing import Route
 
 from . import SITE_NAME, VERSION
+from .i18n import COOKIE as LANG_COOKIE, LABELS, SUPPORTED, _, current_lang
 from .changelog import CHANGELOG
 from .db import Database
 from .garmin_pool import GarminLoginError, GarminPool
@@ -77,16 +78,31 @@ class Throttle:
             self._hits.pop(k, None)
 
 
+def _fdate(ts, with_time: bool = True) -> str:
+    if not ts:
+        return "—"
+    fmt = "%d/%m/%Y" if current_lang() == "fr" else "%Y-%m-%d"
+    return time.strftime(fmt + (" %H:%M" if with_time else ""), time.localtime(ts))
+
+
+def _via(value: str) -> str:
+    if value.startswith("token:"):
+        return _("Token “{name}”").format(name=value[6:])
+    return "OAuth" if value == "oauth" else value
+
+
 def _ago(ts) -> str:
     if not ts:
-        return "jamais"
+        return _("never")
     delta = max(0, time.time() - ts)
     if delta < 90:
-        return "à l'instant"
-    for limit, unit, size in ((3600, "min", 60), (86400, "h", 3600), (86400 * 60, "j", 86400)):
+        return _("just now")
+    for limit, message, size in (
+        (3600, "{n} min ago", 60), (86400, "{n} h ago", 3600), (86400 * 60, "{n} d ago", 86400)
+    ):
         if delta < limit:
-            return f"il y a {int(delta // size)} {unit}"
-    return time.strftime("le %d/%m/%Y", time.localtime(ts))
+            return _(message).format(n=int(delta // size))
+    return _("on {date}").format(date=_fdate(ts, with_time=False))
 
 
 def _safe_next(value: str | None) -> str:
@@ -112,9 +128,9 @@ class WebApp:
             autoescape=select_autoescape(["html"]),
         )
         self.env.filters["ago"] = _ago
-        self.env.filters["fdate"] = lambda ts: (
-            time.strftime("%d/%m/%Y %H:%M", time.localtime(ts)) if ts else "—"
-        )
+        self.env.filters["fdate"] = _fdate
+        self.env.filters["via"] = _via
+        self.env.globals["_"] = _
 
     # ------------------------------------------------------------------ plumbing
     def routes(self) -> list[Route]:
@@ -122,6 +138,7 @@ class WebApp:
         return [
             r("/", self.home),
             r("/healthz", self.healthz),
+            r("/lang/{code}", self.set_language),
             r("/changelog", self.changelog),
             r("/setup", self.setup, ("GET", "POST")),
             r("/login", self.login, ("GET", "POST")),
@@ -153,6 +170,8 @@ class WebApp:
         ctx.update(
             site=SITE_NAME,
             version=VERSION,
+            lang=current_lang(),
+            languages=[(c, LABELS[c]) for c in SUPPORTED],
             csrf=csrf,
             me=getattr(request.state, "user", None),
             flash=unquote(flash) if flash else None,
@@ -203,9 +222,9 @@ class WebApp:
             target = request.url.path + (f"?{request.url.query}" if request.url.query else "")
             return None, self.redirect(f"/login?next={quote(target)}")
         if user["must_change_password"] and request.url.path not in ("/account", "/logout"):
-            return None, self.redirect("/account", "Choisissez un nouveau mot de passe pour continuer.")
+            return None, self.redirect("/account", _("Choose a new password to continue."))
         if admin and not user["is_admin"]:
-            return None, self.render(request, "error.html", 403, message="Accès réservé aux administrateurs.")
+            return None, self.render(request, "error.html", 403, message=_("Administrator access only."))
         return user, None
 
     async def form(self, request: Request):
@@ -229,7 +248,7 @@ class WebApp:
     async def bad_form(self, request: Request) -> Response:
         return self.render(
             request, "error.html", 400,
-            message="Formulaire expiré ou invalide. Rechargez la page et réessayez.",
+            message=_("Form expired or invalid. Reload the page and try again."),
         )
 
     def start_session(self, resp: Response, user_id: int) -> Response:
@@ -252,7 +271,7 @@ class WebApp:
     async def download(self, request: Request):
         found = self.store.get(request.path_params["token"]) if self.store else None
         if not found:
-            return PlainTextResponse("Lien expiré ou invalide.", status_code=404)
+            return PlainTextResponse(_("Link expired or invalid."), status_code=404)
         path, name, mime = found
         return FileResponse(
             path, media_type=mime, filename=name,
@@ -264,6 +283,16 @@ class WebApp:
     async def changelog(self, request: Request):
         self.current_user(request)  # header only when signed in; page itself is public
         return self.render(request, "changelog.html", releases=CHANGELOG)
+
+    async def set_language(self, request: Request):
+        code = request.path_params["code"]
+        resp = self.redirect(_safe_next(request.query_params.get("next")))
+        if code in SUPPORTED:
+            resp.set_cookie(
+                LANG_COOKIE, code, samesite="lax", secure=self.s.secure_cookies,
+                max_age=365 * 86400,
+            )
+        return resp
 
     async def healthz(self, request):
         return PlainTextResponse("ok")
@@ -290,9 +319,9 @@ class WebApp:
         password, confirm = str(data.get("password", "")), str(data.get("confirm", ""))
         error = (
             None if USERNAME_RE.match(username)
-            else "Nom d'utilisateur : 3 à 32 caractères (lettres, chiffres, . _ -)."
+            else _("Username: 3 to 32 characters (letters, digits, . _ -).")
         ) or password_problem(password) or (
-            None if password == confirm else "Les mots de passe ne correspondent pas."
+            None if password == confirm else _("Passwords do not match.")
         )
         if error:
             return self.render(request, "setup.html", 400, error=error, username=username)
@@ -300,7 +329,7 @@ class WebApp:
         uid = self.db.create_user(username, phash, is_admin=True, only_if_empty=True)
         if uid is None:
             return self.redirect("/login")
-        return self.start_session(self.redirect("/", "Compte administrateur créé. Bienvenue !"), uid)
+        return self.start_session(self.redirect("/", _("Administrator account created. Welcome!")), uid)
 
     async def login(self, request: Request):
         if self.db.count_users() == 0:
@@ -320,7 +349,7 @@ class WebApp:
         if self.throttle.blocked(ip_key, user_key):
             return self.render(
                 request, "login.html", 429, next=nxt, username=username,
-                error="Trop de tentatives. Réessayez dans quelques minutes.",
+                error=_("Too many attempts. Try again in a few minutes."),
             )
         user = self.db.get_user_by_name(username)
         ok = await anyio.to_thread.run_sync(
@@ -330,7 +359,7 @@ class WebApp:
             self.throttle.fail(ip_key, user_key)
             return self.render(
                 request, "login.html", 401, next=nxt, username=username,
-                error="Nom d'utilisateur ou mot de passe incorrect.",
+                error=_("Incorrect username or password."),
             )
         self.throttle.clear(ip_key, user_key)
         return self.start_session(self.redirect(nxt), user["id"])
@@ -374,7 +403,7 @@ class WebApp:
         email, password = str(data.get("email", "")).strip(), str(data.get("password", ""))
         is_cn = bool(data.get("is_cn"))
         if not email or not password:
-            return await self._garmin_page(request, user, 400, error="E-mail et mot de passe Garmin requis.", email=email)
+            return await self._garmin_page(request, user, 400, error=_("Garmin e-mail and password required."), email=email)
         self.db.set_garmin_region(user["id"], is_cn)
         try:
             state, value = await anyio.to_thread.run_sync(
@@ -384,7 +413,7 @@ class WebApp:
             return await self._garmin_page(request, user, 400, error=str(exc), email=email)
         if state == "mfa":
             return await self._garmin_page(request, user, mfa_handle=value, email=email)
-        return await self._garmin_page(request, user, success=f"Compte Garmin connecté : {value}.")
+        return await self._garmin_page(request, user, success=_("Garmin account connected: {name}.").format(name=value))
 
     async def garmin_mfa(self, request: Request):
         user, resp = await self.guard(request)
@@ -398,7 +427,7 @@ class WebApp:
             name = await anyio.to_thread.run_sync(self.pool.finish_mfa, user["id"], handle, code)
         except GarminLoginError as exc:
             return await self._garmin_page(request, user, 400, error=str(exc))
-        return await self._garmin_page(request, user, success=f"Compte Garmin connecté : {name}.")
+        return await self._garmin_page(request, user, success=_("Garmin account connected: {name}.").format(name=name))
 
     async def garmin_import(self, request: Request):
         user, resp = await self.guard(request)
@@ -415,7 +444,7 @@ class WebApp:
             )
         except GarminLoginError as exc:
             return await self._garmin_page(request, user, 400, error=str(exc))
-        return await self._garmin_page(request, user, success=f"Jeton importé, compte : {name}.")
+        return await self._garmin_page(request, user, success=_("Token imported, account: {name}.").format(name=name))
 
     async def garmin_disconnect(self, request: Request):
         user, resp = await self.guard(request)
@@ -424,7 +453,7 @@ class WebApp:
         if await self.form(request) is None:
             return await self.bad_form(request)
         self.pool.disconnect(user["id"])
-        return self.redirect("/garmin", "Compte Garmin déconnecté.")
+        return self.redirect("/garmin", _("Garmin account disconnected."))
 
     # ------------------------------------------------------------------ Claude access
     def _claude_page(self, request, user, status=200, **extra):
@@ -467,7 +496,7 @@ class WebApp:
         if await self.form(request) is None:
             return await self.bad_form(request)
         self.db.delete_api_token(user["id"], request.path_params["token_id"])
-        return self.redirect("/llm", "Jeton révoqué.")
+        return self.redirect("/llm", _("Token revoked."))
 
     # ------------------------------------------------------------------ own account
     async def account(self, request: Request):
@@ -482,15 +511,15 @@ class WebApp:
         current, new, confirm = (str(data.get(k, "")) for k in ("current", "new", "confirm"))
         ok = await anyio.to_thread.run_sync(verify_password, current, user["password_hash"])
         error = (
-            None if ok else "Mot de passe actuel incorrect."
+            None if ok else _("Current password is incorrect.")
         ) or password_problem(new) or (
-            None if new == confirm else "Les mots de passe ne correspondent pas."
-        ) or (None if new != current else "Le nouveau mot de passe doit être différent.")
+            None if new == confirm else _("Passwords do not match.")
+        ) or (None if new != current else _("The new password must be different."))
         if error:
             return self.render(request, "account.html", 400, error=error)
         phash = await anyio.to_thread.run_sync(hash_password, new)
         self.db.set_password(user["id"], phash, must_change=False)  # logs out other sessions
-        return self.start_session(self.redirect("/", "Mot de passe modifié."), user["id"])
+        return self.start_session(self.redirect("/", _("Password changed.")), user["id"])
 
     # ------------------------------------------------------------------ user admin
     async def users(self, request: Request):
@@ -531,9 +560,9 @@ class WebApp:
         generated = not str(data.get("password", ""))
         error = (
             None if USERNAME_RE.match(username)
-            else "Nom d'utilisateur : 3 à 32 caractères (lettres, chiffres, . _ -)."
+            else _("Username: 3 to 32 characters (letters, digits, . _ -).")
         ) or password_problem(password) or (
-            "Ce nom d'utilisateur existe déjà." if self.db.get_user_by_name(username) else None
+            _("This username already exists.") if self.db.get_user_by_name(username) else None
         )
         if error:
             return self._users_response(request, 400, error=error)
@@ -543,7 +572,7 @@ class WebApp:
         )
         return self._users_response(
             request,
-            secret={"username": username, "password": password, "kind": "créé", "generated": generated},
+            secret={"username": username, "password": password, "kind": "created", "generated": generated},
         )
 
     async def user_reset(self, request: Request):
@@ -554,14 +583,14 @@ class WebApp:
             return await self.bad_form(request)
         target = self.db.get_user(request.path_params["uid"])
         if target is None:
-            return self.redirect("/admin/users", "Utilisateur introuvable.")
+            return self.redirect("/admin/users", _("User not found."))
         password = generate_password()
         phash = await anyio.to_thread.run_sync(hash_password, password)
         self.db.set_password(target["id"], phash, must_change=True)
         self.provider.revoke_all_for_user(target["id"])
         return self._users_response(
             request,
-            secret={"username": target["username"], "password": password, "kind": "réinitialisé", "generated": True},
+            secret={"username": target["username"], "password": password, "kind": "reset", "generated": True},
         )
 
     async def user_password(self, request: Request):
@@ -573,7 +602,7 @@ class WebApp:
             return await self.bad_form(request)
         target = self.db.get_user(request.path_params["uid"])
         if target is None:
-            return self.redirect("/admin/users", "Utilisateur introuvable.")
+            return self.redirect("/admin/users", _("User not found."))
         password = str(data.get("password", ""))
         error = password_problem(password)
         if error:
@@ -583,7 +612,7 @@ class WebApp:
         self.provider.revoke_all_for_user(target["id"])
         return self.redirect(
             "/admin/users",
-            f"Mot de passe de {target['username']} modifié ; il devra le changer à la prochaine connexion.",
+            _("Password of {name} changed; they will have to change it at next sign-in.").format(name=target["username"]),
         )
 
     async def user_admin(self, request: Request):
@@ -595,11 +624,11 @@ class WebApp:
             return await self.bad_form(request)
         target = self.db.get_user(request.path_params["uid"])
         if target is None:
-            return self.redirect("/admin/users", "Utilisateur introuvable.")
+            return self.redirect("/admin/users", _("User not found."))
         make_admin = str(data.get("make_admin")) == "1"
         if not self.db.set_admin(target["id"], make_admin):
-            return self._users_response(request, 400, error="Impossible de retirer le dernier administrateur.")
-        return self.redirect("/admin/users", "Droits mis à jour.")
+            return self._users_response(request, 400, error=_("Cannot remove the last administrator."))
+        return self.redirect("/admin/users", _("Permissions updated."))
 
     async def user_delete(self, request: Request):
         user, resp = await self.guard(request, admin=True)
@@ -610,13 +639,13 @@ class WebApp:
         uid = request.path_params["uid"]
         target = self.db.get_user(uid)
         if target is None:
-            return self.redirect("/admin/users", "Utilisateur introuvable.")
+            return self.redirect("/admin/users", _("User not found."))
         if uid == user["id"]:
-            return self._users_response(request, 400, error="Vous ne pouvez pas supprimer votre propre compte.")
+            return self._users_response(request, 400, error=_("You cannot delete your own account."))
         if not self.db.delete_user(uid):
-            return self._users_response(request, 400, error="Impossible de supprimer le dernier administrateur.")
+            return self._users_response(request, 400, error=_("Cannot delete the last administrator."))
         self.pool.disconnect(uid)
-        return self.redirect("/admin/users", f"Utilisateur {target['username']} supprimé.")
+        return self.redirect("/admin/users", _("User {name} deleted.").format(name=target["username"]))
 
     async def backup(self, request: Request):
         """Admin-only download: ``db`` (SQLite file) or ``full`` (zip with Garmin tokens)."""
@@ -627,7 +656,7 @@ class WebApp:
             return await self.bad_form(request)
         kind = request.path_params["kind"]
         if kind not in ("db", "full"):
-            return self.render(request, "error.html", 404, message="Sauvegarde inconnue.")
+            return self.render(request, "error.html", 404, message=_("Unknown backup."))
         stamp = time.strftime("%Y%m%d-%H%M%S")
         workdir = tempfile.mkdtemp(prefix="mf-backup-")
         snap = Path(workdir) / "mcp_fitness.sqlite3"
@@ -668,7 +697,7 @@ class WebApp:
         if pending is None:
             return self.render(
                 request, "error.html", 400,
-                message="Cette demande d'autorisation a expiré. Relancez la connexion depuis Claude.",
+                message=_("This authorization request has expired. Start the connection again from your assistant."),
             )
         client, params = pending
         if request.method == "GET":
@@ -683,5 +712,5 @@ class WebApp:
         else:
             target = await self.provider.deny(request_id)
         return self._finish(RedirectResponse(target, status_code=302)) if target else self.render(
-            request, "error.html", 400, message="Demande d'autorisation expirée."
+            request, "error.html", 400, message=_("Authorization request expired.")
         )

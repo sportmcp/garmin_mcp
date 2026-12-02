@@ -27,6 +27,7 @@ from mcp.server.auth.provider import (
 from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 
 from .db import Database
+from .i18n import _
 from .security import new_token, token_digest
 
 SCOPE = "garmin"
@@ -126,7 +127,7 @@ class FitnessOAuthProvider:
         return construct_redirect_uri(
             str(params.redirect_uri),
             error="access_denied",
-            error_description="L'utilisateur a refusé l'accès.",
+            error_description=_("The user denied access."),
             state=params.state,
         )
 
@@ -153,7 +154,7 @@ class FitnessOAuthProvider:
                 (token_digest(authorization_code.code),),
             ).rowcount
             if not deleted:  # replayed code
-                raise TokenError("invalid_grant", "Code d'autorisation déjà utilisé.")
+                raise TokenError("invalid_grant", _("Authorization code already used."))
             return self._issue(
                 c,
                 int(authorization_code.subject),
@@ -214,7 +215,7 @@ class FitnessOAuthProvider:
                 (old,),
             ).fetchone()
             if row is None:
-                raise TokenError("invalid_grant", "Jeton de rafraîchissement inconnu.")
+                raise TokenError("invalid_grant", _("Unknown refresh token."))
             c.execute("DELETE FROM oauth_tokens WHERE token_hash IN (?,?)", (old, row["pair_hash"]))
             return self._issue(c, int(refresh_token.subject), client.client_id, granted)
 

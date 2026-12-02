@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="{{ lang }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,6 +19,7 @@ nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
 nav a{padding:6px 12px;border-radius:8px;color:var(--muted);text-decoration:none;font-size:.95rem}
 nav a:hover{background:var(--code)}nav a.on{color:var(--text);background:var(--code);font-weight:600}
 .ver{font-size:.78rem;font-weight:600;color:var(--accent-d);background:var(--ok);border-radius:99px;padding:2px 9px;text-decoration:none;margin-left:-10px}.ver:hover{background:var(--code)}
+.lang a{color:var(--muted);text-decoration:none;font-size:.8rem;font-weight:600;padding:2px 5px;border-radius:6px}.lang a.cur{color:var(--text);background:var(--code)}.lang a:hover{background:var(--code)}
 .foot{text-align:center;color:var(--muted);font-size:.82rem;padding:0 16px 32px}.foot a{color:var(--muted)}
 .who{display:flex;align-items:center;gap:10px;font-size:.9rem;color:var(--muted)}
 main{max-width:980px;margin:0 auto;padding:24px 16px 64px}
@@ -50,26 +51,27 @@ details summary{cursor:pointer;color:var(--accent-d);font-weight:600;margin:8px 
 </style>
 </head>
 <body>
+{% macro langswitch() %}<span class="lang">{% for code, label in languages %}<a href="/lang/{{ code }}?next={{ path|urlencode }}" class="{{ 'cur' if code==lang }}" hreflang="{{ code }}" title="{{ label }}">{{ code|upper }}</a>{% endfor %}</span>{% endmacro %}
 {% if me %}
 <header class="top"><div class="bar">
   <a class="brand" href="/"><svg viewBox="0 0 24 24"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg>{{ site }}</a>
-  <a class="ver" href="/changelog" title="Voir le journal des modifications">v{{ version }}</a>
+  <a class="ver" href="/changelog" title="{{ _('View the change log') }}">v{{ version }}</a>
   <nav>
-    <a href="/" class="{{ 'on' if path=='/' }}">Accueil</a>
+    <a href="/" class="{{ 'on' if path=='/' }}">{{ _("Home") }}</a>
     <a href="/garmin" class="{{ 'on' if path.startswith('/garmin') }}">Garmin</a>
-    <a href="/llm" class="{{ 'on' if path.startswith('/llm') }}">Configuration LLM</a>
-    <a href="/account" class="{{ 'on' if path=='/account' }}">Mon compte</a>
-    {% if me['is_admin'] %}<a href="/admin/users" class="{{ 'on' if path.startswith('/admin') }}">Utilisateurs</a>{% endif %}
+    <a href="/llm" class="{{ 'on' if path.startswith('/llm') }}">{{ _("LLM setup") }}</a>
+    <a href="/account" class="{{ 'on' if path=='/account' }}">{{ _("My account") }}</a>
+    {% if me['is_admin'] %}<a href="/admin/users" class="{{ 'on' if path.startswith('/admin') }}">{{ _("Administration") }}</a>{% endif %}
   </nav>
-  <div class="who"><span>{{ me['username'] }}</span>
-    <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost sm">Déconnexion</button></form></div>
+  <div class="who">{{ langswitch() }}<span>{{ me['username'] }}</span>
+    <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost sm">{{ _("Sign out") }}</button></form></div>
 </div></header>
 {% endif %}
 <main>
 {% if flash %}<div class="msg ok">{{ flash }}</div>{% endif %}
 {% block content %}{% endblock %}
 </main>
-<footer class="foot">{{ site }} · <a href="/changelog">v{{ version }}</a></footer>
+<footer class="foot">{{ site }} · <a href="/changelog">v{{ version }}</a> · {{ langswitch() }}</footer>
 <script>
 document.querySelectorAll('[data-copy]').forEach(function(b){b.addEventListener('click',function(){
   var t=document.getElementById(b.dataset.copy).innerText;

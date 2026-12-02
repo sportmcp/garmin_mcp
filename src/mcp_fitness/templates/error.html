@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Erreur · {{ site }}{% endblock %}
+{% block title %}{{ _("Error") }} · {{ site }}{% endblock %}
 {% block content %}
-<div class="card"><h1>Oups</h1><p>{{ message }}</p><p><a href="/">Retour à l'accueil</a></p></div>
+<div class="card"><h1>{{ _("Oops") }}</h1><p>{{ message }}</p><p><a href="/">{{ _("Back to home") }}</a></p></div>
 {% endblock %}

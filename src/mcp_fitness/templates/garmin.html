@@ -1,56 +1,56 @@
 {% extends "base.html" %}
 {% block title %}Garmin · {{ site }}{% endblock %}
 {% block content %}
-<h1>Compte Garmin</h1>
+<h1>{{ _("Garmin account") }}</h1>
 {% if error %}<div class="msg err">{{ error }}</div>{% endif %}
 {% if success %}<div class="msg ok">{{ success }}</div>{% endif %}
 
 {% if mfa_handle %}
 <div class="card">
-  <h2>Code de vérification (MFA)</h2>
-  <p class="muted">Garmin a envoyé un code à {{ email or 'votre e-mail / téléphone' }}. Il expire vite : saisissez-le maintenant.</p>
+  <h2>{{ _("Verification code (MFA)") }}</h2>
+  <p class="muted">{{ _("Garmin sent a code to {where}. It expires quickly: enter it now.").format(where=email or _("your e-mail / phone")) }}</p>
   <form method="post" action="/garmin/mfa">
     <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="handle" value="{{ mfa_handle }}">
-    <label for="code">Code</label>
+    <label for="code">{{ _("Code") }}</label>
     <input id="code" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" required autofocus>
-    <p><button>Valider</button></p>
+    <p><button>{{ _("Verify") }}</button></p>
   </form>
 </div>
 {% else %}
 <div class="card">
-  <h2>État : {% if connected %}<span class="pill g">connecté</span>{% else %}<span class="pill">non connecté</span>{% endif %}</h2>
+  <h2>{{ _("Status") }}: {% if connected %}<span class="pill g">{{ _("connected") }}</span>{% else %}<span class="pill">{{ _("not connected") }}</span>{% endif %}</h2>
   {% if connected %}
-  <p>Vos jetons Garmin sont enregistrés sur ce serveur. Vous pouvez vous reconnecter ci-dessous (par exemple si Garmin les a invalidés) ou déconnecter le compte.</p>
-  <form method="post" action="/garmin/disconnect" data-confirm="Déconnecter votre compte Garmin ?">
-    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger sm">Déconnecter Garmin</button></form>
+  <p>{{ _("Your Garmin tokens are stored on this server. You can sign in again below (for example if Garmin invalidated them) or disconnect the account.") }}</p>
+  <form method="post" action="/garmin/disconnect" data-confirm="{{ _('Disconnect your Garmin account?') }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger sm">{{ _("Disconnect Garmin") }}</button></form>
   {% else %}
-  <p>Aucun compte Garmin n'est lié : les outils renverront une erreur tant que ce n'est pas fait.</p>
+  <p>{{ _("No Garmin account is linked: the tools will return an error until you do.") }}</p>
   {% endif %}
 </div>
 
 <div class="card">
-  <h2>{{ 'Se reconnecter' if connected else 'Connexion avec e-mail et mot de passe' }}</h2>
-  <p class="muted small">Votre mot de passe Garmin sert uniquement à obtenir des jetons ; il n'est <strong>jamais stocké</strong>.</p>
+  <h2>{{ _("Sign in again") if connected else _("Sign in with e-mail and password") }}</h2>
+  <p class="muted small">{{ _("Your Garmin password is only used to obtain tokens; it is never stored.") }}</p>
   <form method="post" action="/garmin/connect">
     <input type="hidden" name="csrf" value="{{ csrf }}">
-    <label for="e">E-mail Garmin Connect</label>
+    <label for="e">{{ _("Garmin Connect e-mail") }}</label>
     <input id="e" type="email" name="email" value="{{ email }}" autocomplete="off" required>
-    <label for="gp">Mot de passe Garmin</label>
+    <label for="gp">{{ _("Garmin password") }}</label>
     <input id="gp" type="password" name="password" autocomplete="off" required>
-    <label class="check"><input type="checkbox" name="is_cn" value="1" {{ 'checked' if me['garmin_is_cn'] }}> Compte Garmin Chine (garmin.cn)</label>
-    <p><button>Connecter</button></p>
+    <label class="check"><input type="checkbox" name="is_cn" value="1" {{ 'checked' if me['garmin_is_cn'] }}> {{ _("Garmin China account (garmin.cn)") }}</label>
+    <p><button>{{ _("Connect") }}</button></p>
   </form>
 </div>
 
 <div class="card">
-  <h2>Importer un jeton existant</h2>
-  <p class="muted small">Si Garmin bloque la connexion depuis le serveur (erreur 429), générez le jeton sur votre ordinateur avec <code>garmin-mcp-auth</code>, puis collez ici le contenu de <code>~/.garminconnect/garmin_tokens.json</code> (ou son encodage base64).</p>
+  <h2>{{ _("Import an existing token") }}</h2>
+  <p class="muted small">{{ _("If Garmin blocks the login from the server (error 429), generate the token on your computer with garmin-mcp-auth, then paste the content of ~/.garminconnect/garmin_tokens.json (or its base64 encoding) here.") }}</p>
   <form method="post" action="/garmin/import">
     <input type="hidden" name="csrf" value="{{ csrf }}">
-    <label for="t">Contenu du jeton</label>
+    <label for="t">{{ _("Token content") }}</label>
     <textarea id="t" name="tokens" spellcheck="false" required></textarea>
-    <label class="check"><input type="checkbox" name="is_cn" value="1" {{ 'checked' if me['garmin_is_cn'] }}> Compte Garmin Chine (garmin.cn)</label>
-    <p><button class="ghost">Importer</button></p>
+    <label class="check"><input type="checkbox" name="is_cn" value="1" {{ 'checked' if me['garmin_is_cn'] }}> {{ _("Garmin China account (garmin.cn)") }}</label>
+    <p><button class="ghost">{{ _("Import") }}</button></p>
   </form>
 </div>
 {% endif %}

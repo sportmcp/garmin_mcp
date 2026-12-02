@@ -1,16 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Autoriser l'accès · {{ site }}{% endblock %}
+{% block title %}{{ _("Authorize access") }} · {{ site }}{% endblock %}
 {% block content %}
 <div class="auth">
   <div class="card">
-    <h1>Autoriser l'accès ?</h1>
-    <p><strong>{{ client_name }}</strong> demande à accéder à vos données Garmin via {{ site }}, en tant que <strong>{{ me['username'] }}</strong>.</p>
-    <p class="muted small">Retour vers : {{ redirect_host }}. L'application pourra lire vos données et effectuer les actions proposées par les outils Garmin.</p>
-    {% if not garmin_connected %}<div class="msg warn">Votre compte Garmin n'est pas encore connecté : <a href="/garmin" target="_blank">connectez-le</a> pour que les outils fonctionnent.</div>{% endif %}
+    <h1>{{ _("Authorize access?") }}</h1>
+    <p>{{ _("{client} is requesting access to your Garmin data through {site}, as {user}.").format(client=client_name, site=site, user=me['username']) }}</p>
+    <p class="muted small">{{ _("Returning to: {host}. The application will be able to read your data and perform the actions offered by the Garmin tools.").format(host=redirect_host) }}</p>
+    {% if not garmin_connected %}<div class="msg warn">{{ _("Your Garmin account is not connected yet:") }} <a href="/garmin" target="_blank">{{ _("connect it") }}</a> {{ _("so the tools can work.") }}</div>{% endif %}
     <form method="post" action="/oauth/consent" class="row">
       <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="request" value="{{ request_id }}">
-      <button name="decision" value="allow">Autoriser</button>
-      <button name="decision" value="deny" class="ghost">Refuser</button>
+      <button name="decision" value="allow">{{ _("Authorize") }}</button>
+      <button name="decision" value="deny" class="ghost">{{ _("Deny") }}</button>
     </form>
   </div>
 </div>

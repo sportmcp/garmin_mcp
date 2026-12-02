@@ -1,64 +1,65 @@
 {% extends "base.html" %}
-{% block title %}Utilisateurs · {{ site }}{% endblock %}
+{% block title %}{{ _("Administration") }} · {{ site }}{% endblock %}
 {% block content %}
-<h1>Utilisateurs</h1>
+<h1>{{ _("Administration") }}</h1>
 {% if error %}<div class="msg err">{{ error }}</div>{% endif %}
 {% if secret %}
-<div class="msg warn"><strong>Compte {{ secret.username }} {{ secret.kind }}.</strong>
-  {{ 'Mot de passe temporaire' if secret.generated else 'Mot de passe défini' }} (affiché une seule fois) :
-  <pre class="secret" id="pw">{{ secret.password }}</pre><button class="sm" data-copy="pw">Copier</button>
-  <p class="small" style="margin-bottom:0">L'utilisateur devra le changer à sa première connexion.</p></div>
+<div class="msg warn"><strong>{{ (_("Account {name} created.") if secret.kind == 'created' else _("Account {name} reset.")).format(name=secret.username) }}</strong>
+  {{ _("Temporary password") if secret.generated else _("Password set") }} {{ _("(shown only once):") }}
+  <pre class="secret" id="pw">{{ secret.password }}</pre><button class="sm" data-copy="pw">{{ _("Copy") }}</button>
+  <p class="small" style="margin-bottom:0">{{ _("The user will have to change it on first sign-in.") }}</p></div>
 {% endif %}
 
+<h2>{{ _("Users") }}</h2>
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
-  <div class="card" style="margin:0"><div class="muted small">Utilisateurs</div><strong style="font-size:1.6rem">{{ stats.users }}</strong></div>
-  <div class="card" style="margin:0"><div class="muted small">Garmin connecté</div><strong style="font-size:1.6rem">{{ stats.garmin }}/{{ stats.users }}</strong></div>
-  <div class="card" style="margin:0"><div class="muted small">Avec un LLM connecté</div><strong style="font-size:1.6rem">{{ stats.llm }}/{{ stats.users }}</strong></div>
-  <div class="card" style="margin:0"><div class="muted small">Actifs sur 7 jours</div><strong style="font-size:1.6rem">{{ stats.active }}</strong></div>
+  <div class="card" style="margin:0"><div class="muted small">{{ _("Users") }}</div><strong style="font-size:1.6rem">{{ stats.users }}</strong></div>
+  <div class="card" style="margin:0"><div class="muted small">{{ _("Garmin connected") }}</div><strong style="font-size:1.6rem">{{ stats.garmin }}/{{ stats.users }}</strong></div>
+  <div class="card" style="margin:0"><div class="muted small">{{ _("With a connected LLM") }}</div><strong style="font-size:1.6rem">{{ stats.llm }}/{{ stats.users }}</strong></div>
+  <div class="card" style="margin:0"><div class="muted small">{{ _("Active in the last 7 days") }}</div><strong style="font-size:1.6rem">{{ stats.active }}</strong></div>
 </div>
 <div class="card" style="margin-top:18px">
   <table>
-    <tr><th>Utilisateur</th><th class="hide-s">Garmin</th><th class="hide-s">LLM connectés</th><th class="hide-s">Dernière utilisation</th><th>Actions</th></tr>
+    <tr><th>{{ _("User") }}</th><th class="hide-s">Garmin</th><th class="hide-s">{{ _("Connected LLMs") }}</th><th class="hide-s">{{ _("Last use") }}</th><th>{{ _("Actions") }}</th></tr>
     {% for u in users %}
     <tr>
       <td><strong>{{ u['username'] }}</strong> {% if u['is_admin'] %}<span class="pill">admin</span>{% endif %}
-        {% if u['must_change_password'] %}<span class="pill">mot de passe à changer</span>{% endif %}</td>
-      <td class="hide-s">{% if u['garmin'] %}<span class="pill g">connecté</span>{% else %}<span class="pill">non</span>{% endif %}</td>
-      <td class="hide-s">{% for l in u['llms'] %}<div class="small"><span class="pill g">{{ l['label'] }}</span> <span class="muted" title="{{ l['via'] }} · {{ l['requests'] }} requêtes">{{ l['last_seen']|ago }}</span></div>{% else %}<span class="muted small">aucun</span>{% endfor %}</td>
-      <td class="hide-s"><div class="small">{{ u['last_used']|ago }}</div><div class="muted small" title="Dernière connexion web">web : {{ u['last_login_at']|ago }}</div></td>
+        {% if u['must_change_password'] %}<span class="pill">{{ _("password to change") }}</span>{% endif %}</td>
+      <td class="hide-s">{% if u['garmin'] %}<span class="pill g">{{ _("connected") }}</span>{% else %}<span class="pill">{{ _("no") }}</span>{% endif %}</td>
+      <td class="hide-s">{% for l in u['llms'] %}<div class="small"><span class="pill g">{{ l['label'] }}</span> <span class="muted" title="{{ l['via']|via }} · {{ l['requests'] }} {{ _('requests') }}">{{ l['last_seen']|ago }}</span></div>{% else %}<span class="muted small">{{ _("none") }}</span>{% endfor %}</td>
+      <td class="hide-s"><div class="small">{{ u['last_used']|ago }}</div><div class="muted small" title="{{ _('Last web sign-in') }}">{{ _("web:") }} {{ u['last_login_at']|ago }}</div></td>
       <td><div class="row">
-        <form method="post" action="/admin/users/{{ u['id'] }}/reset" data-confirm="Générer un mot de passe temporaire pour {{ u['username'] }} ?"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost sm">Réinitialiser</button></form>
-        <form method="post" action="/admin/users/{{ u['id'] }}/admin"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="make_admin" value="{{ 0 if u['is_admin'] else 1 }}"><button class="ghost sm">{{ 'Retirer admin' if u['is_admin'] else 'Rendre admin' }}</button></form>
-        {% if u['id'] != me['id'] %}<form method="post" action="/admin/users/{{ u['id'] }}/delete" data-confirm="Supprimer {{ u['username'] }} et ses jetons Garmin ? Action irréversible."><input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger sm">Supprimer</button></form>{% endif %}
+        <form method="post" action="/admin/users/{{ u['id'] }}/reset" data-confirm="{{ _('Generate a temporary password for {name}?').format(name=u['username']) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost sm">{{ _("Reset") }}</button></form>
+        <form method="post" action="/admin/users/{{ u['id'] }}/admin"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="make_admin" value="{{ 0 if u['is_admin'] else 1 }}"><button class="ghost sm">{{ _("Remove admin") if u['is_admin'] else _("Make admin") }}</button></form>
+        {% if u['id'] != me['id'] %}<form method="post" action="/admin/users/{{ u['id'] }}/delete" data-confirm="{{ _('Delete {name} and their Garmin tokens? This cannot be undone.').format(name=u['username']) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger sm">{{ _("Delete") }}</button></form>{% endif %}
       </div>
-      <details><summary class="small">Définir un mot de passe</summary>
+      <details><summary class="small">{{ _("Set a password") }}</summary>
         <form method="post" action="/admin/users/{{ u['id'] }}/password" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
-          <input type="text" name="password" placeholder="Nouveau mot de passe" autocomplete="off" style="flex:1;min-width:160px"><button class="sm">Appliquer</button></form></details></td>
+          <input type="text" name="password" placeholder="{{ _('New password') }}" autocomplete="off" style="flex:1;min-width:160px"><button class="sm">{{ _("Apply") }}</button></form></details></td>
     </tr>
     {% endfor %}
   </table>
 </div>
 
 <div class="card" style="max-width:520px">
-  <h2>Créer un utilisateur</h2>
+  <h2>{{ _("Create a user") }}</h2>
   <form method="post" action="/admin/users/create">
     <input type="hidden" name="csrf" value="{{ csrf }}">
-    <label for="nu">Nom d'utilisateur</label>
+    <label for="nu">{{ _("Username") }}</label>
     <input id="nu" type="text" name="username" autocomplete="off" required>
-    <label for="np">Mot de passe initial <span class="muted small">(laisser vide pour en générer un)</span></label>
+    <label for="np">{{ _("Initial password") }} <span class="muted small">{{ _("(leave empty to generate one)") }}</span></label>
     <input id="np" type="text" name="password" autocomplete="off">
-    <label class="check"><input type="checkbox" name="is_admin" value="1"> Administrateur</label>
-    <p><button>Créer</button></p>
+    <label class="check"><input type="checkbox" name="is_admin" value="1"> {{ _("Administrator") }}</label>
+    <p><button>{{ _("Create") }}</button></p>
   </form>
 </div>
 
+<h2 style="margin-top:28px">{{ _("Backup") }}</h2>
 <div class="card" style="max-width:720px">
-  <h2>Sauvegarde</h2>
-  <p class="muted small">Les données sont dans le volume <code>/data</code> : la base SQLite (comptes, hachages de mots de passe, jetons, statistiques) et, par utilisateur, <code>garmin/&lt;id&gt;/garmin_tokens.json</code>. La copie est cohérente même pendant l'utilisation.</p>
-  <div class="msg warn small">Ces fichiers sont sensibles : la sauvegarde complète donne accès aux comptes Garmin de tous les utilisateurs. Conservez-la chiffrée et ne la partagez pas.</div>
+  <p class="muted small">{{ _("Data lives in the /data volume: the SQLite database (accounts, password hashes, tokens, statistics) and, per user, garmin/<id>/garmin_tokens.json. The copy is consistent even while the app is in use.") }}</p>
+  <div class="msg warn small">{{ _("These files are sensitive: the full backup gives access to every user's Garmin account. Keep it encrypted and do not share it.") }}</div>
   <div class="row">
-    <form method="post" action="/admin/backup/db"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost">Télécharger la base (.sqlite3)</button></form>
-    <form method="post" action="/admin/backup/full" data-confirm="La sauvegarde contient les jetons Garmin de tous les utilisateurs. Continuer ?"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Sauvegarde complète (.zip)</button></form>
+    <form method="post" action="/admin/backup/db"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost">{{ _("Download the database (.sqlite3)") }}</button></form>
+    <form method="post" action="/admin/backup/full" data-confirm="{{ _("The backup contains every user's Garmin tokens. Continue?") }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button>{{ _("Full backup (.zip)") }}</button></form>
   </div>
 </div>
 {% endblock %}

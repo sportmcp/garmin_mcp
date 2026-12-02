@@ -103,7 +103,7 @@ def test_import_token_formats(client, monkeypatch):
     blob = json.dumps({"di_token": "t", "di_refresh_token": "r", "di_client_id": "c"})
     for text in (blob, base64.b64encode(blob.encode()).decode()):
         r = post(client, "/garmin/import", {"tokens": text})
-        assert "Jeton importé" in r.text
+        assert "Token imported" in r.text
     assert post(client, "/garmin/import", {"tokens": "garbage"}).status_code == 400
 
 

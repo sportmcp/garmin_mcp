@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS api_tokens (
 CREATE TABLE IF NOT EXISTS usage (
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     label TEXT NOT NULL,             -- detected assistant: Claude, ChatGPT, ...
-    via TEXT NOT NULL,               -- 'OAuth' or 'Jeton « name »'
+    via TEXT NOT NULL,               -- 'OAuth' or 'token:name'
     user_agent TEXT,
     first_seen REAL NOT NULL,
     last_seen REAL NOT NULL,

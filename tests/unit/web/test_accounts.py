@@ -19,7 +19,7 @@ def test_setup_validation(client):
     r = post(client, "/setup", {"username": "a", "password": "short", "confirm": "short"})
     assert r.status_code == 400
     r = post(client, "/setup", {"username": "admin", "password": "long-enough-1", "confirm": "nope-nope-12"})
-    assert r.status_code == 400 and "ne correspondent pas" in r.text
+    assert r.status_code == 400 and "do not match" in r.text
 
 
 def test_csrf_required(client):
@@ -137,7 +137,7 @@ def test_version_in_header_and_public_changelog(client):
     home = client.get("/").text
     assert f'href="/changelog"' in home and f"v{VERSION}" in home
     page = client.get("/changelog").text
-    assert "Journal des modifications" in page and "Service web multi-utilisateurs" in page
+    assert "Change log" in page and "Multi-user web service" in page
 
 
 def test_changelog_head_matches_version():

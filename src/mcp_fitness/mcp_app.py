@@ -19,6 +19,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.server.lowlevel.server import request_ctx
 
 from . import SITE_NAME
+from .i18n import _
 from .garmin_pool import GarminNotConnected, GarminPool
 from .oauth import SCOPE, FitnessOAuthProvider
 
@@ -57,7 +58,7 @@ class UserClientRouter:
             raise AttributeError(name)
         user_id = current_user_id()
         if user_id is None:
-            raise GarminNotConnected("Requête MCP non authentifiée.")
+            raise GarminNotConnected(_("Unauthenticated MCP request."))
         user = self._db.get_user(user_id)
         if user is None:
             raise GarminNotConnected("Ce compte utilisateur n'existe plus.")

@@ -30,11 +30,11 @@ def test_usage_per_user_and_admin_stats(client):
     assert [(r["label"], r["requests"]) for r in rows] == [("Claude", 2)]
 
     page = client.get("/llm").text  # the LLM block shows as connected
-    assert re.search(r"<h2>Claude</h2>\s*<p>\s*<span class=\"pill g\">connecté", page)
-    assert re.search(r"<h2>Gemini</h2>\s*<p>\s*<span class=\"pill\">non connecté", page)
+    assert re.search(r"<h2>Claude</h2>\s*<p>\s*<span class=\"pill g\">connected", page)
+    assert re.search(r"<h2>Gemini</h2>\s*<p>\s*<span class=\"pill\">not connected", page)
 
     users = client.get("/admin/users").text
-    assert "Claude" in users and "Garmin connecté" in users and "web :" in users
+    assert "Claude" in users and "Garmin connected" in users and "web:" in users
 
 
 def test_oauth_client_is_identified_by_registered_name(client):
@@ -60,9 +60,9 @@ def test_llm_page_block_order_and_legacy_url(client):
     assert client.get("/claude").headers["location"] == "/llm"
     page = client.get("/llm").text
     order = [page.index(f"<h2>{n}</h2>") for n in
-             ("Claude", "Gemini", "ChatGPT", "Cursor", "VS Code (Copilot)", "Autre client MCP")]
+             ("Claude", "Gemini", "ChatGPT", "Cursor", "VS Code (Copilot)", "Other MCP client")]
     assert order == sorted(order)
-    assert "Configuration LLM" in page
+    assert "LLM setup" in page
 
 
 def test_web_login_time_is_recorded(client):

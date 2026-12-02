@@ -6,37 +6,47 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 6,
+        "date": "2026-12-02",
+        "title": "English interface and language selector",
+        "items": [
+            ("Changed", "The “Users” menu is now “Administration”."),
+            ("Changed", "The site is now in English by default."),
+            ("New", "Language selector (English / Français) in the header; the default follows the browser language, with English as fallback."),
+        ],
+    },
+    {
         "version": 5,
         "date": "2026-12-02",
-        "title": "Sauvegarde téléchargeable",
+        "title": "Downloadable backup",
         "items": [
-            ("Nouveau", "Page Utilisateurs (admin) : téléchargement de la base SQLite, ou d'une sauvegarde complète .zip (base + jetons Garmin)."),
-            ("Corrigé", "Volume persistant : montage sur /data (les données survivent aux déploiements)."),
+            ("New", "Administration page: download the SQLite database, or a full .zip backup (database + Garmin tokens)."),
+            ("Fixed", "Persistent volume: mounted on /data (data survives deployments)."),
         ],
     },
     {
         "version": 4,
         "date": "2026-12-02",
-        "title": "Configuration LLM et statistiques",
+        "title": "LLM setup and statistics",
         "items": [
-            ("Changé", "Le menu « Claude » devient « Configuration LLM » : un bloc par assistant (Claude, Gemini, ChatGPT, puis Cursor, VS Code et les autres par ordre alphabétique)."),
-            ("Nouveau", "Statistiques par utilisateur (page Utilisateurs) : compte Garmin connecté, LLM détectés, heure de dernière utilisation, dernière connexion web."),
-            ("Nouveau", "Chaque bloc LLM indique s'il est connecté et sa dernière utilisation."),
+            ("Changed", "The “Claude” menu becomes “LLM setup”: one block per assistant (Claude, Gemini, ChatGPT, then Cursor, VS Code and others alphabetically)."),
+            ("New", "Per-user statistics (Users page): Garmin account connected, detected LLMs, last use time, last web sign-in."),
+            ("New", "Each LLM block shows whether it is connected and its last use."),
         ],
     },
     {
         "version": 3,
         "date": "2026-12-02",
-        "title": "Service web multi-utilisateurs",
+        "title": "Multi-user web service",
         "items": [
-            ("Nouveau", "Service web pour Coolify : page de connexion, et création du compte administrateur au premier lancement."),
-            ("Nouveau", "Gestion des utilisateurs : création, mot de passe défini ou temporaire, réinitialisation, droits administrateur, suppression."),
-            ("Nouveau", "Chaque utilisateur connecte son propre compte Garmin depuis le navigateur (MFA géré), ou importe un jeton généré avec garmin-mcp-auth."),
-            ("Nouveau", "Accès des assistants : OAuth (Claude Code, claude.ai, ChatGPT…) ou jeton personnel révocable."),
-            ("Nouveau", "Instructions de connexion pour Claude, ChatGPT, Gemini CLI, Cursor et autres clients MCP."),
-            ("Nouveau", "Téléchargement de fichiers : les activités et parcours (GPX, TCX, CSV, FIT) sont renvoyés à l'assistant, avec un lien temporaire d'une heure."),
-            ("Changé", "download_activity_file renvoie le GPX par défaut ; set_fit_download_dir est retiré (inutile sur un serveur distant)."),
-            ("Technique", "Tout le code web est dans le paquet mcp_fitness : les sources upstream ne sont pas modifiées."),
+            ("New", "Web service for Coolify: sign-in page, and administrator account creation on first launch."),
+            ("New", "User management: creation, chosen or temporary password, reset, administrator rights, deletion."),
+            ("New", "Each user connects their own Garmin account from the browser (MFA supported), or imports a token generated with garmin-mcp-auth."),
+            ("New", "Assistant access: OAuth (Claude Code, claude.ai, ChatGPT…) or a revocable personal token."),
+            ("New", "Connection instructions for Claude, ChatGPT, Gemini CLI, Cursor and other MCP clients."),
+            ("New", "File download: activities and courses (GPX, TCX, CSV, FIT) are returned to the assistant, with a one-hour temporary link."),
+            ("Changed", "download_activity_file returns GPX by default; set_fit_download_dir is removed (useless on a remote server)."),
+            ("Technical", "All web code lives in the mcp_fitness package: upstream sources are not modified."),
         ],
     },
 ]

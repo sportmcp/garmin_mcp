@@ -1,21 +1,21 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Bonjour {{ me['username'] }}</h1>
-<p class="muted">Donnez à Claude l'accès à vos données Garmin en deux étapes.</p>
+<h1>{{ _("Hello {name}").format(name=me['username']) }}</h1>
+<p class="muted">{{ _("Give your AI assistant access to your Garmin data in two steps.") }}</p>
 <div class="grid">
   <div class="card">
-    <h2>1 · Compte Garmin
-      {% if garmin_connected %}<span class="pill g">connecté</span>{% else %}<span class="pill">à faire</span>{% endif %}</h2>
-    {% if garmin_connected %}<p>Votre compte Garmin Connect est lié. Claude peut lire et agir sur vos données.</p>
-    {% else %}<p>Liez votre compte Garmin Connect (MFA pris en charge) : plus besoin de ligne de commande.</p>{% endif %}
-    <a class="btn" href="/garmin">{{ 'Gérer' if garmin_connected else 'Connecter Garmin' }}</a>
+    <h2>{{ _("1 · Garmin account") }}
+      {% if garmin_connected %}<span class="pill g">{{ _("connected") }}</span>{% else %}<span class="pill">{{ _("to do") }}</span>{% endif %}</h2>
+    {% if garmin_connected %}<p>{{ _("Your Garmin Connect account is linked. Your assistant can read and act on your data.") }}</p>
+    {% else %}<p>{{ _("Link your Garmin Connect account (MFA supported): no command line needed.") }}</p>{% endif %}
+    <a class="btn" href="/garmin">{{ _("Manage") if garmin_connected else _("Connect Garmin") }}</a>
   </div>
   <div class="card">
-    <h2>2 · Assistant (LLM)
-      {% if token_count %}<span class="pill g">{{ token_count }} jeton{{ 's' if token_count>1 }}</span>{% endif %}</h2>
-    <p>Branchez Claude, Gemini, ChatGPT ou un autre assistant à ce serveur.</p>
-    <a class="btn" href="/llm">Configurer un LLM</a>
+    <h2>{{ _("2 · AI assistant (LLM)") }}
+      {% if token_count %}<span class="pill g">{{ (_("{n} token") if token_count==1 else _("{n} tokens")).format(n=token_count) }}</span>{% endif %}</h2>
+    <p>{{ _("Connect Claude, Gemini, ChatGPT or another assistant to this server.") }}</p>
+    <a class="btn" href="/llm">{{ _("Set up an LLM") }}</a>
   </div>
 </div>
-<div class="card"><h2>Adresse du serveur MCP</h2><pre id="u1">{{ mcp_url }}</pre></div>
+<div class="card"><h2>{{ _("MCP server address") }}</h2><pre id="u1">{{ mcp_url }}</pre></div>
 {% endblock %}
