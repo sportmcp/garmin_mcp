@@ -6,6 +6,14 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 12,
+        "date": "2026-12-03",
+        "title": "Claude web guide screenshots",
+        "items": [
+            ("New", "The Claude web / Desktop instructions now come with four screenshots, and the steps follow the current Claude wording (Plug-ins)."),
+        ],
+    },
+    {
         "version": 11,
         "date": "2026-12-03",
         "title": "Claude web and desktop first",

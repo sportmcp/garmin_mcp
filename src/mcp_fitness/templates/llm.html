@@ -39,14 +39,14 @@
     <h3>claude.ai {{ _("and") }} Claude Desktop</h3>
     <p class="muted small">{{ _("The same connector works on the web, in the desktop app and on mobile. No token is needed: Claude signs in through this site (OAuth).") }}</p>
     <ol class="small">
-      <li>{{ _("Open Settings → Connectors (Customize → Connectors in recent versions).") }}
+      <li>{{ _("Open your plug-ins page (Customize → Plug-ins; Settings → Connectors in older versions), click “Add”, then “Add custom connector”.") }}
         {% if 'claude-web-1.png' in guides %}<img class="shot" src="/guides/claude-web-1.png" alt="">{% endif %}</li>
-      <li>{{ _("Click “Add custom connector”, name it MCP Fitness and paste the server address:") }}
+      <li>{{ _("Name it MCP Fitness, paste the server address and click “Continue”:") }}
         <br><code id="cw-url">{{ mcp_url }}</code> <button class="sm ghost" data-copy="cw-url">{{ _("Copy") }}</button>
         {% if 'claude-web-2.png' in guides %}<img class="shot" src="/guides/claude-web-2.png" alt="">{% endif %}</li>
-      <li>{{ _("Click “Connect”: this site opens. Sign in if asked, then click “Authorize”.") }}
+      <li>{{ _("Claude then opens this site: sign in if asked, then click “Authorize”.") }}
         {% if 'claude-web-3.png' in guides %}<img class="shot" src="/guides/claude-web-3.png" alt="">{% endif %}</li>
-      <li>{{ _("In a conversation, open the “+” menu → Connectors and switch MCP Fitness on.") }}
+      <li>{{ _("In a conversation, open the “+” menu → Plug-ins and make sure MCP Fitness is switched on.") }}
         {% if 'claude-web-4.png' in guides %}<img class="shot" src="/guides/claude-web-4.png" alt="">{% endif %}</li>
     </ol>
     <p class="muted small">{{ _("On a Team or Enterprise plan, an organization owner must first add the connector in Organization settings → Connectors; members then just click “Connect”.") }}</p>

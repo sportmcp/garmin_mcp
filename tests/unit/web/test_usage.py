@@ -89,10 +89,12 @@ def test_icons_are_public_and_declared(client):
     assert 'href="/favicon.ico"' in client.get("/setup").text
 
 
-def test_claude_web_instructions_lead_and_screenshots_are_optional(client):
+def test_claude_web_instructions_lead_with_screenshots(client):
     make_admin(client)
     page = client.get("/llm").text
     assert page.index("claude.ai") < page.index("<details>") < page.index("claude mcp add")
-    assert "/guides/claude-web-1.png" not in page
-    assert client.get("/guides/claude-web-1.png").status_code == 404
+    for i in range(1, 5):
+        assert f"/guides/claude-web-{i}.png" in page
+        assert client.get(f"/guides/claude-web-{i}.png").headers["content-type"] == "image/png"
+    assert client.get("/guides/missing.png").status_code == 404
     assert client.get("/guides/..%2Fx.png").status_code == 404
