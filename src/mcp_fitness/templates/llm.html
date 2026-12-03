@@ -5,6 +5,18 @@
   <span class="muted small">{{ _("last used {when}").format(when=usage[label]['last_seen']|ago) }}</span>
   {% else %}<span class="pill">{{ _("not connected") }}</span>{% endif %}
 {% endmacro %}
+{% macro tokenbox(key, client) %}
+  {% if new_token and new_token_for == key %}
+  <div class="msg warn" id="{{ key }}-token"><strong>{{ _("Token “{name}” created.").format(name=new_token_name) }}</strong> {{ _("Copy it now: it will not be shown again.") }}
+    <pre class="secret" id="tk-{{ key }}">{{ new_token }}</pre><button class="sm" data-copy="tk-{{ key }}">{{ _("Copy") }}</button>
+    <p class="small" style="margin-bottom:0">{{ _("It is already inserted in the example above and in the other examples of this page.") }}</p></div>
+  {% else %}
+  <form method="post" action="/llm/tokens#{{ key }}" class="row" style="margin:6px 0">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="name" value="{{ client }}"><input type="hidden" name="for" value="{{ key }}">
+    <button class="sm">{{ _("Generate a token") }}</button> <span class="muted small">{{ _("This client needs a personal token; it is inserted in the example above.") }}</span>
+  </form>
+  {% endif %}
+{% endmacro %}
 {% block content %}
 {% set tok = new_token or "mcpf_YOUR_TOKEN" %}
 <h1>{{ _("LLM setup") }}</h1>
@@ -12,30 +24,8 @@
   <code id="mcpurl">{{ mcp_url }}</code> <button class="sm ghost" data-copy="mcpurl">{{ _("Copy") }}</button></p>
 
 
-<div class="card" style="margin-bottom:18px">
-  <h2>{{ _("Personal tokens") }}</h2>
-  {% if new_token %}
-  <div class="msg warn"><strong>{{ _("Token “{name}” created.").format(name=new_token_name) }}</strong> {{ _("Copy it now: it will not be shown again.") }}
-    <pre class="secret" id="tk">{{ new_token }}</pre><button class="sm" data-copy="tk">{{ _("Copy") }}</button>
-    <p class="small" style="margin-bottom:0">{{ _("The examples below now contain this token, ready to copy.") }}</p></div>
-  {% endif %}
-
-  <p class="muted small">{{ _("Usable by any LLM without OAuth. A token gives access to your Garmin data: keep it secret. Name it after the assistant (“Claude Code laptop”): it helps recognise its usage.") }}</p>
-  <form method="post" action="/llm/tokens" class="row">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <input type="text" name="name" placeholder="{{ _('Token name') }}" maxlength="60" style="flex:1;min-width:200px">
-    <button>{{ _("Create a token") }}</button>
-  </form>
-  {% if tokens %}
-  <table style="margin-top:14px"><tr><th>{{ _("Name") }}</th><th class="hide-s">{{ _("Created") }}</th><th class="hide-s">{{ _("Last used") }}</th><th></th></tr>
-  {% for t in tokens %}<tr><td>{{ t['name'] }}</td><td class="hide-s">{{ t['created_at']|fdate }}</td><td class="hide-s">{{ t['last_used_at']|ago }}</td>
-    <td><form method="post" action="/llm/tokens/{{ t['id'] }}/delete" data-confirm="{{ _('Revoke this token?') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger sm">{{ _("Revoke") }}</button></form></td></tr>{% endfor %}
-  </table>
-  {% endif %}
-</div>
-
 <div class="grid llm">
-  <section class="card"><h2>Claude</h2><p>{{ status('Claude') }}</p>
+  <section class="card" id="claude"><h2>Claude</h2><p>{{ status('Claude') }}</p>
     <h3>claude.ai {{ _("and") }} Claude Desktop</h3>
     <p class="muted small">{{ _("The same connector works on the web, in the desktop app and on mobile. No token is needed: Claude signs in through this site (OAuth).") }}</p>
     <ol class="small">
@@ -50,17 +40,18 @@
         {% if 'claude-web-4.png' in guides %}<img class="shot" src="/guides/claude-web-4.png" alt="">{% endif %}</li>
     </ol>
     <p class="muted small">{{ _("On a Team or Enterprise plan, an organization owner must first add the connector in Organization settings → Connectors; members then just click “Connect”.") }}</p>
-    <details><summary><strong>Claude Code</strong> ({{ _("command line") }})</summary>
+    <details id="claude-code" {{ "open" if new_token_for == "claude-code" }}><summary><strong>Claude Code</strong> ({{ _("command line") }})</summary>
     <p class="small">{{ _("(OAuth, no token to copy):") }}</p>
     <pre id="a1">claude mcp add --transport http mcp-fitness {{ mcp_url }}</pre><button class="sm ghost" data-copy="a1">{{ _("Copy") }}</button>
     <p class="muted small">{{ _("Then in Claude Code: /mcp → mcp-fitness → Authenticate.") }}</p>
     <p class="small"><strong>{{ _("Claude Code with a token") }}</strong>:</p>
     <pre id="a2">claude mcp add --transport http mcp-fitness {{ mcp_url }} \
   --header "Authorization: Bearer {{ tok }}"</pre><button class="sm ghost" data-copy="a2">{{ _("Copy") }}</button>
+    {{ tokenbox("claude-code", "Claude Code") }}
     </details>
   </section>
 
-  <section class="card"><h2>Gemini</h2><p>{{ status('Gemini') }}</p>
+  <section class="card" id="gemini"><h2>Gemini</h2><p>{{ status('Gemini') }}</p>
     <p class="small"><strong>Gemini CLI</strong> — {{ _("in ~/.gemini/settings.json:") }}</p>
 <pre id="b1">{
   "mcpServers": {
@@ -70,6 +61,7 @@
     }
   }
 }</pre><button class="sm ghost" data-copy="b1">{{ _("Copy") }}</button>
+    {{ tokenbox("gemini", "Gemini CLI") }}
     <p class="muted small">{{ _("For OAuth: set only \"url\" (no headers) then run /mcp auth mcp-fitness. The consumer Gemini app does not, to our knowledge, offer custom MCP servers.") }}</p>
   </section>
 
@@ -81,7 +73,7 @@
     <p class="muted small">{{ _("OpenAI's menus change often; look for “connector” or “MCP” if a label differs.") }}</p>
   </section>
 
-  <section class="card"><h2>Cursor</h2><p>{{ status('Cursor') }}</p>
+  <section class="card" id="cursor"><h2>Cursor</h2><p>{{ status('Cursor') }}</p>
     <p class="small">{{ _("In ~/.cursor/mcp.json (or .cursor/mcp.json in the project):") }}</p>
 <pre id="c1">{
   "mcpServers": {
@@ -91,9 +83,10 @@
     }
   }
 }</pre><button class="sm ghost" data-copy="c1">{{ _("Copy") }}</button>
+    {{ tokenbox("cursor", "Cursor") }}
   </section>
 
-  <section class="card"><h2>VS Code (Copilot)</h2><p>{{ status('VS Code') }}</p>
+  <section class="card" id="vscode"><h2>VS Code (Copilot)</h2><p>{{ status('VS Code') }}</p>
     <p class="small">{{ _("In .vscode/mcp.json:") }}</p>
 <pre id="d1">{
   "servers": {
@@ -104,10 +97,12 @@
     }
   }
 }</pre><button class="sm ghost" data-copy="d1">{{ _("Copy") }}</button>
+    {{ tokenbox("vscode", "VS Code") }}
   </section>
 
-  <section class="card"><h2>{{ _("Other MCP client") }}</h2>
+  <section class="card" id="other"><h2>{{ _("Other MCP client") }}</h2>
     <p class="small">{{ _("Any “streamable HTTP” MCP client works: server URL plus either OAuth (automatic discovery) or the header Authorization: Bearer mcpf_YOUR_TOKEN.") }}</p>
+    {{ tokenbox("other", "MCP client") }}
     {% for label, u in usage.items() if label not in ['Claude','Gemini','ChatGPT','Cursor','VS Code'] %}
     <p class="small"><span class="pill g">{{ label }}</span> {{ _("last used {when}").format(when=u['last_seen']|ago) }}</p>{% endfor %}
   </section>

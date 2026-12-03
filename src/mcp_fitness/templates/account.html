@@ -1,5 +1,16 @@
 {% extends "base.html" %}
-{% block title %}{{ _("My account") }} · {{ site }}{% endblock %}
+{% block title %}{{ _("My account") }} · {{ site }}
+<div class="card" style="margin-top:18px">
+  <h2>{{ _("Personal tokens") }}</h2>
+  <p class="muted small">{{ _("Token values are shown only once, when generated, and cannot be recovered. If you lost one, revoke it and generate a new one from the LLM setup page.") }}</p>
+  {% if tokens %}
+  <table><tr><th>{{ _("Name") }}</th><th class="hide-s">{{ _("Created") }}</th><th class="hide-s">{{ _("Last used") }}</th><th></th></tr>
+  {% for t in tokens %}<tr><td>{{ t['name'] }}</td><td class="hide-s">{{ t['created_at']|fdate }}</td><td class="hide-s">{{ t['last_used_at']|ago }}</td>
+    <td><form method="post" action="/llm/tokens/{{ t['id'] }}/delete" data-confirm="{{ _('Revoke this token?') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger sm">{{ _("Revoke") }}</button></form></td></tr>{% endfor %}
+  </table>
+  {% else %}<p class="small">{{ _("No personal token yet.") }} <a href="/llm">{{ _("Set up an LLM") }}</a></p>{% endif %}
+</div>
+{% endblock %}
 {% block content %}
 <h1>{{ _("My account") }}</h1>
 {% if me['must_change_password'] %}<div class="msg warn">{{ _("Your password was set by an administrator: choose a new one to continue.") }}</div>{% endif %}

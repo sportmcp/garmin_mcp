@@ -484,10 +484,12 @@ class WebApp:
     def _claude_page(self, request, user, status=200, **extra):
         return self.render(
             request, "llm.html", status,
-            tokens=self.db.list_api_tokens(user["id"]), new_token=None,
-            usage={r["label"]: r for r in reversed(self.db.usage_for_user(user["id"]))},
-            guides=sorted(p.name for p in GUIDES_DIR.glob("*.png")),
-            **extra,
+            **{
+                "new_token": None, "new_token_name": None, "new_token_for": None,
+                "usage": {r["label"]: r for r in reversed(self.db.usage_for_user(user["id"]))},
+                "guides": sorted(p.name for p in GUIDES_DIR.glob("*.png")),
+                **extra,
+            },
         )
 
     async def claude_redirect(self, request: Request):
@@ -506,13 +508,13 @@ class WebApp:
         data = await self.form(request)
         if data is None:
             return await self.bad_form(request)
-        name = (str(data.get("name", "")).strip() or "Sans nom")[:60]
+        name = (str(data.get("name", "")).strip() or _("Unnamed"))[:60]
+        key = str(data.get("for", ""))
+        key = key if key in ("claude-code", "gemini", "cursor", "vscode", "other") else "other"
         token = new_token(API_TOKEN_PREFIX)
         self.db.create_api_token(user["id"], name, token_digest(token))
-        return self.render(
-            request, "llm.html",
-            tokens=self.db.list_api_tokens(user["id"]), new_token=token, new_token_name=name,
-            usage={r["label"]: r for r in reversed(self.db.usage_for_user(user["id"]))},
+        return self._claude_page(
+            request, user, new_token=token, new_token_name=name, new_token_for=key
         )
 
     async def token_delete(self, request: Request):
@@ -522,7 +524,7 @@ class WebApp:
         if await self.form(request) is None:
             return await self.bad_form(request)
         self.db.delete_api_token(user["id"], request.path_params["token_id"])
-        return self.redirect("/llm", _("Token revoked."))
+        return self.redirect("/account", _("Token revoked."))
 
     # ------------------------------------------------------------------ own account
     async def account(self, request: Request):
@@ -530,7 +532,7 @@ class WebApp:
         if resp:
             return resp
         if request.method == "GET":
-            return self.render(request, "account.html", error=None)
+            return self.render(request, "account.html", error=None, tokens=self.db.list_api_tokens(user["id"]))
         data = await self.form(request)
         if data is None:
             return await self.bad_form(request)
@@ -542,7 +544,7 @@ class WebApp:
             None if new == confirm else _("Passwords do not match.")
         ) or (None if new != current else _("The new password must be different."))
         if error:
-            return self.render(request, "account.html", 400, error=error)
+            return self.render(request, "account.html", 400, error=error, tokens=self.db.list_api_tokens(user["id"]))
         phash = await anyio.to_thread.run_sync(hash_password, new)
         self.db.set_password(user["id"], phash, must_change=False)  # logs out other sessions
         return self.start_session(self.redirect("/", _("Password changed.")), user["id"])

@@ -18,7 +18,7 @@ def _make_user(client, name, password="user-password-1"):
 def _new_api_token(client, name="t"):
     r = post(client, "/llm/tokens", {"name": name})
     assert r.status_code == 200
-    return re.search(r'id="tk">(mcpf_[^<]+)<', r.text).group(1)
+    return re.search(r'id="tk-[a-z-]+">(mcpf_[^<]+)<', r.text).group(1)
 
 
 # ------------------------------------------------------------------ Garmin linking

@@ -70,15 +70,17 @@ def test_web_login_time_is_recorded(client):
     assert client.app_state["db"].get_user_by_name("admin")["last_login_at"] is not None
 
 
-def test_new_token_is_inserted_in_examples(client):
+def test_token_button_per_client_and_token_inserted(client):
     make_admin(client)
     page = client.get("/llm").text
-    assert "Bearer mcpf_YOUR_TOKEN" in page
-    assert page.index("Personal tokens") < page.index("<h2>Claude</h2>")
-    r = post(client, "/llm/tokens", {"name": "laptop"})
+    assert "Bearer mcpf_YOUR_TOKEN" in page and "Personal tokens" not in page
+    assert page.count('action="/llm/tokens#') >= 4
+    r = post(client, "/llm/tokens", {"name": "Gemini CLI", "for": "gemini"})
     token = re.search(r"mcpf_[A-Za-z0-9_\-]+", r.text).group(0)
-    assert token != "mcpf_YOUR_TOKEN"
-    assert f"Bearer {token}" in r.text and r.text.count(token) >= 5
+    assert token != "mcpf_YOUR_TOKEN" and f"Bearer {token}" in r.text and r.text.count(token) >= 5
+    assert 'id="gemini-token"' in r.text
+    acct = client.get("/account").text
+    assert "Gemini CLI" in acct and token not in acct and "Revoke" in acct
 
 
 def test_icons_are_public_and_declared(client):
@@ -92,7 +94,7 @@ def test_icons_are_public_and_declared(client):
 def test_claude_web_instructions_lead_with_screenshots(client):
     make_admin(client)
     page = client.get("/llm").text
-    assert page.index("claude.ai") < page.index("<details>") < page.index("claude mcp add")
+    assert page.index("claude.ai") < page.index("<details id=\"claude-code\"") < page.index("claude mcp add")
     for i in range(1, 5):
         assert f"/guides/claude-web-{i}.png" in page
         assert client.get(f"/guides/claude-web-{i}.png").headers["content-type"] == "image/png"

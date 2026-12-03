@@ -6,6 +6,15 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 13,
+        "date": "2026-12-03",
+        "title": "Token generation moved next to where it is needed",
+        "items": [
+            ("Changed", "LLM setup: the token is no longer a separate card; a “Generate a token” button sits next to each example that needs one (Claude Code, Gemini CLI, Cursor, VS Code, other clients)."),
+            ("New", "My account now lists your personal tokens (name, creation, last use) and lets you revoke them."),
+        ],
+    },
+    {
         "version": 12,
         "date": "2026-12-03",
         "title": "Claude web guide screenshots",
