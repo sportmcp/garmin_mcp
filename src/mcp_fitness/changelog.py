@@ -6,6 +6,14 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 17,
+        "date": "2026-12-03",
+        "title": "Mistral (Le Chat) added",
+        "items": [
+            ("New", "LLM setup: new Mistral (Le Chat) block with step-by-step instructions and screenshots; Mistral usage is detected and counted like the other assistants."),
+        ],
+    },
+    {
         "version": 16,
         "date": "2026-12-03",
         "title": "ChatGPT guide screenshots",

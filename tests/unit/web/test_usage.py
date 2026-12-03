@@ -9,6 +9,7 @@ from .test_oauth import REDIRECT, _authorize, _exchange, _pkce, _register  # noq
 
 def test_identify():
     assert identify(None, "claude-code/2.1 (cli)") == "Claude"
+    assert identify("mistral-mcp-client", None) == "Mistral"
     assert identify("ChatGPT", None) == "ChatGPT"
     assert identify(None, "openai-mcp/1.0.0") == "ChatGPT"
     assert identify(None, "gemini-cli/0.9") == "Gemini"
@@ -60,7 +61,7 @@ def test_llm_page_block_order_and_legacy_url(client):
     assert client.get("/claude").headers["location"] == "/llm"
     page = client.get("/llm").text
     order = [page.index(f"<h2>{n}</h2>") for n in
-             ("Claude", "Gemini", "ChatGPT", "Cursor", "VS Code (Copilot)", "Other MCP client")]
+             ("Claude", "Gemini", "ChatGPT", "Cursor", "Mistral (Le Chat)", "VS Code (Copilot)", "Other MCP client")]
     assert order == sorted(order)
     assert "LLM setup" in page
 
@@ -113,3 +114,10 @@ def test_chatgpt_screenshots_are_shown(client):
     for i in range(1, 5):
         assert f"/guides/chatgpt-{i}.png" in page
         assert client.get(f"/guides/chatgpt-{i}.png").status_code == 200
+
+
+def test_mistral_screenshots_are_shown(client):
+    make_admin(client)
+    page = client.get("/llm").text
+    for i in range(1, 5):
+        assert f"/guides/mistral-{i}.png" in page

@@ -16,6 +16,7 @@ KNOWN = [
     ("chatgpt", "ChatGPT"), ("openai", "ChatGPT"),
     ("gemini", "Gemini"), ("google", "Gemini"),
     ("cursor", "Cursor"),
+    ("mistral", "Mistral"),
     ("visual studio code", "VS Code"), ("vscode", "VS Code"), ("copilot", "VS Code"),
 ]
 

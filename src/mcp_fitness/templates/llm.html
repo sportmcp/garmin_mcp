@@ -91,6 +91,17 @@
     {{ tokenbox("cursor", "Cursor") }}
   </section>
 
+  <section class="card" id="mistral"><h2>Mistral (Le Chat)</h2><p>{{ status('Mistral') }}</p>
+    <ol class="small">
+      <li>{{ _("In the sidebar open Context → Connectors, click “New connector”, then “Add custom connector”.") }} {% if 'mistral-1.png' in guides %}<img class="shot" src="/guides/mistral-1.png" alt="">{% endif %}</li>
+      <li>{{ _("Paste the server address in “Server”, replace the pre-filled “Title” with MCP Fitness, then click “Add connector” (the authentication method switches to OAuth 2.1 by itself):") }}
+        <br><code id="mi-url">{{ mcp_url }}</code> <button class="sm ghost" data-copy="mi-url">{{ _("Copy") }}</button> {% if 'mistral-2.png' in guides %}<img class="shot" src="/guides/mistral-2.png" alt="">{% endif %}</li>
+      <li>{{ _("Mistral then opens this site (client “mistral-mcp-client”): sign in if asked, then click “Authorize”.") }} {% if 'mistral-3.png' in guides %}<img class="shot" src="/guides/mistral-3.png" alt="">{% endif %}</li>
+      <li>{{ _("In a conversation, click “+” → Connectors and click MCP Fitness: it appears as a tag in the input box.") }} {% if 'mistral-4.png' in guides %}<img class="shot" src="/guides/mistral-4.png" alt="">{% endif %}</li>
+    </ol>
+    <p class="muted small">{{ _("The per-tool Ask / Auto setting is on the connector's own page. The interface is in English, but Mistral answers in the language of your question.") }}</p>
+  </section>
+
   <section class="card" id="vscode"><h2>VS Code (Copilot)</h2><p>{{ status('VS Code') }}</p>
     <p class="small">{{ _("In .vscode/mcp.json:") }}</p>
 <pre id="d1">{
@@ -108,7 +119,7 @@
   <section class="card" id="other"><h2>{{ _("Other MCP client") }}</h2>
     <p class="small">{{ _("Any “streamable HTTP” MCP client works: server URL plus either OAuth (automatic discovery) or the header Authorization: Bearer mcpf_YOUR_TOKEN.") }}</p>
     {{ tokenbox("other", "MCP client") }}
-    {% for label, u in usage.items() if label not in ['Claude','Gemini','ChatGPT','Cursor','VS Code'] %}
+    {% for label, u in usage.items() if label not in ['Claude','Gemini','ChatGPT','Cursor','Mistral','VS Code'] %}
     <p class="small"><span class="pill g">{{ label }}</span> {{ _("last used {when}").format(when=u['last_seen']|ago) }}</p>{% endfor %}
   </section>
 </div>
