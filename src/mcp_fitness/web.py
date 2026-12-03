@@ -45,7 +45,7 @@ SECURITY_HEADERS = {
     "Cache-Control": "no-store",
     "Content-Security-Policy": (
         "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
-        "img-src data:; base-uri 'none'; frame-ancestors 'none'"
+        "img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'"
     ),
 }
 

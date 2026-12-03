@@ -100,3 +100,8 @@ def test_claude_web_instructions_lead_with_screenshots(client):
         assert client.get(f"/guides/claude-web-{i}.png").headers["content-type"] == "image/png"
     assert client.get("/guides/missing.png").status_code == 404
     assert client.get("/guides/..%2Fx.png").status_code == 404
+
+
+def test_csp_allows_own_images(client):
+    csp = client.get("/setup").headers["content-security-policy"]
+    assert "img-src 'self'" in csp

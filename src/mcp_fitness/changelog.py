@@ -6,6 +6,14 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 14,
+        "date": "2026-12-03",
+        "title": "Screenshots and icon now load",
+        "items": [
+            ("Fixed", "The security policy blocked the site's own images: the guide screenshots and the icon were not displayed."),
+        ],
+    },
+    {
         "version": 13,
         "date": "2026-12-03",
         "title": "Token generation moved next to where it is needed",
