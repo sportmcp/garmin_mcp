@@ -138,6 +138,10 @@ class WebApp:
         return [
             r("/", self.home),
             r("/healthz", self.healthz),
+            r("/favicon.ico", self.static_icon("favicon.ico", "image/x-icon")),
+            r("/favicon.svg", self.static_icon("favicon.svg", "image/svg+xml")),
+            r("/icon.png", self.static_icon("icon-192.png", "image/png")),
+            r("/apple-touch-icon.png", self.static_icon("apple-touch-icon.png", "image/png")),
             r("/lang/{code}", self.set_language),
             r("/changelog", self.changelog),
             r("/setup", self.setup, ("GET", "POST")),
@@ -293,6 +297,16 @@ class WebApp:
                 max_age=365 * 86400,
             )
         return resp
+
+    def static_icon(self, name: str, media_type: str):
+        path = Path(__file__).parent / "static" / name
+
+        async def handler(request):
+            return FileResponse(
+                path, media_type=media_type, headers={"Cache-Control": "public, max-age=86400"}
+            )
+
+        return handler
 
     async def healthz(self, request):
         return PlainTextResponse("ok")

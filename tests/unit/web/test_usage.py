@@ -79,3 +79,11 @@ def test_new_token_is_inserted_in_examples(client):
     token = re.search(r"mcpf_[A-Za-z0-9_\-]+", r.text).group(0)
     assert token != "mcpf_YOUR_TOKEN"
     assert f"Bearer {token}" in r.text and r.text.count(token) >= 5
+
+
+def test_icons_are_public_and_declared(client):
+    for path, kind in (("/favicon.ico", "image/x-icon"), ("/favicon.svg", "image/svg+xml"),
+                       ("/icon.png", "image/png"), ("/apple-touch-icon.png", "image/png")):
+        r = client.get(path)
+        assert r.status_code == 200 and r.headers["content-type"].startswith(kind) and r.content
+    assert 'href="/favicon.ico"' in client.get("/setup").text

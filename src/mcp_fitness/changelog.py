@@ -6,6 +6,14 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 10,
+        "date": "2026-12-03",
+        "title": "Site icon",
+        "items": [
+            ("New", "The site now serves its own icon (/favicon.ico, /favicon.svg) and declares it in the MCP server information, so assistants show it instead of a generic one."),
+        ],
+    },
+    {
         "version": 9,
         "date": "2026-12-02",
         "title": "Tokens first on the LLM setup page",

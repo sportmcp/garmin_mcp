@@ -68,6 +68,8 @@ FR: dict[str, str] = {
     "Error": "Erreur",
     "File download: activities and courses (GPX, TCX, CSV, FIT) are returned to the assistant, with a one-hour temporary link.": "Téléchargement de fichiers : les activités et parcours (GPX, TCX, CSV, FIT) sont renvoyés à l'assistant, avec un lien temporaire d'une heure.",
     "Fixed": "Corrigé",
+    "Site icon": "Icône du site",
+    "The site now serves its own icon (/favicon.ico, /favicon.svg) and declares it in the MCP server information, so assistants show it instead of a generic one.": "Le site sert désormais sa propre icône (/favicon.ico, /favicon.svg) et la déclare dans les informations du serveur MCP : les assistants l'affichent au lieu d'une icône générique.",
     "Tokens first on the LLM setup page": "Jetons en tête de la page Configuration LLM",
     "LLM setup page: token creation is now at the top.": "Page Configuration LLM : la création de jeton est maintenant en haut.",
     "A freshly created token is inserted directly into every example to copy.": "Un jeton fraîchement créé est inséré directement dans chaque exemple à copier.",

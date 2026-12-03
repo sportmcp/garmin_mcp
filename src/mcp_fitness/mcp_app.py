@@ -17,6 +17,7 @@ from mcp.server.auth.middleware.bearer_auth import AuthenticatedUser
 from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions, RevocationOptions
 from mcp.server.fastmcp import FastMCP
 from mcp.server.lowlevel.server import request_ctx
+from mcp.types import Icon
 
 from . import SITE_NAME
 from .i18n import _
@@ -85,6 +86,11 @@ def build_mcp(settings, db, pool: GarminPool, provider: FitnessOAuthProvider, st
 
     fastmcp = FastMCP(
         SITE_NAME,
+        website_url=settings.public_url,
+        icons=[
+            Icon(src=f"{settings.public_url}/icon.png", mimeType="image/png", sizes=["192x192"]),
+            Icon(src=f"{settings.public_url}/favicon.svg", mimeType="image/svg+xml", sizes=["any"]),
+        ],
         host=settings.host,
         port=settings.port,
         # One fresh transport per request: every message carries its own bearer
