@@ -87,3 +87,12 @@ def test_icons_are_public_and_declared(client):
         r = client.get(path)
         assert r.status_code == 200 and r.headers["content-type"].startswith(kind) and r.content
     assert 'href="/favicon.ico"' in client.get("/setup").text
+
+
+def test_claude_web_instructions_lead_and_screenshots_are_optional(client):
+    make_admin(client)
+    page = client.get("/llm").text
+    assert page.index("claude.ai") < page.index("<details>") < page.index("claude mcp add")
+    assert "/guides/claude-web-1.png" not in page
+    assert client.get("/guides/claude-web-1.png").status_code == 404
+    assert client.get("/guides/..%2Fx.png").status_code == 404

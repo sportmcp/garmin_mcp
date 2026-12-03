@@ -105,6 +105,9 @@ def _ago(ts) -> str:
     return _("on {date}").format(date=_fdate(ts, with_time=False))
 
 
+GUIDES_DIR = Path(__file__).parent / "static" / "guides"
+
+
 def _safe_next(value: str | None) -> str:
     if value and value.startswith("/") and not value.startswith("//") and "\\" not in value:
         return value
@@ -138,6 +141,7 @@ class WebApp:
         return [
             r("/", self.home),
             r("/healthz", self.healthz),
+            r("/guides/{name}", self.guide_image),
             r("/favicon.ico", self.static_icon("favicon.ico", "image/x-icon")),
             r("/favicon.svg", self.static_icon("favicon.svg", "image/svg+xml")),
             r("/icon.png", self.static_icon("icon-192.png", "image/png")),
@@ -308,6 +312,13 @@ class WebApp:
 
         return handler
 
+    async def guide_image(self, request):
+        name = request.path_params["name"]
+        path = GUIDES_DIR / name
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+\.png", name) or not path.is_file():
+            return PlainTextResponse("Not found", status_code=404)
+        return FileResponse(path, media_type="image/png", headers={"Cache-Control": "public, max-age=3600"})
+
     async def healthz(self, request):
         return PlainTextResponse("ok")
 
@@ -475,6 +486,7 @@ class WebApp:
             request, "llm.html", status,
             tokens=self.db.list_api_tokens(user["id"]), new_token=None,
             usage={r["label"]: r for r in reversed(self.db.usage_for_user(user["id"]))},
+            guides=sorted(p.name for p in GUIDES_DIR.glob("*.png")),
             **extra,
         )
 
