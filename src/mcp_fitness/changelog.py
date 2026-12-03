@@ -6,6 +6,14 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 22,
+        "date": "2026-12-03",
+        "title": "Strava via stravalib",
+        "items": [
+            ("Changed", "Strava now uses the stravalib library instead of hand-written API calls. The strava_update_activity tool no longer has a visibility option: the Strava API cannot change an activity's visibility, so do it in the Strava app. It still renames, sets or appends notes, and hides from the home feed. No need to reconnect."),
+        ],
+    },
+    {
         "version": 21,
         "date": "2026-12-03",
         "title": "Edit Strava activities",

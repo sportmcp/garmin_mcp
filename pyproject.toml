@@ -19,6 +19,7 @@ dependencies = [
     # Web front-end (mcp_fitness)
     "jinja2>=3.1",
     "uvicorn>=0.30",
+    "stravalib>=2.4",
 ]
 
 [project.scripts]
