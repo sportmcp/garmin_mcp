@@ -12,7 +12,7 @@ from .i18n import _
 
 API = "https://www.strava.com/api/v3"
 OAUTH = "https://www.strava.com/oauth"
-SCOPES = "read,activity:read_all,profile:read_all"
+SCOPES = "read,activity:read_all,activity:write,profile:read_all"
 TIMEOUT = 20
 
 
@@ -103,11 +103,18 @@ class StravaService:
         return row["athlete_id"] if row else None
 
     def get(self, user_id: int, path: str, params: dict | None = None):
+        return self.request(user_id, "GET", path, params=params)
+
+    def put(self, user_id: int, path: str, data: dict):
+        return self.request(user_id, "PUT", path, data=data)
+
+    def request(self, user_id: int, method: str, path: str, params: dict | None = None, data: dict | None = None):
         token = self._access_token(user_id)
+        extra = {"data": data} if data is not None else {"params": params or {}}
         try:
             r = self.http(
-                "GET", f"{API}{path}", params=params or {}, timeout=TIMEOUT,
-                headers={"Authorization": f"Bearer {token}"},
+                method, f"{API}{path}", timeout=TIMEOUT,
+                headers={"Authorization": f"Bearer {token}"}, **extra,
             )
         except requests.RequestException as exc:
             raise StravaError(_("Unable to reach Strava: {error}").format(error=type(exc).__name__)) from exc

@@ -145,3 +145,71 @@ def register(fastmcp, service: StravaService, current_user_id) -> None:
             gear_id: Gear ID such as b123456 (bike) or g123456 (shoes), found in activities
         """
         return await call(f"/gear/{str(gear_id).strip()}")
+
+    write = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=True)
+    visibilities = ("everyone", "followers_only", "only_me")
+
+    @fastmcp.tool(name="strava_update_activity", annotations=write, structured_output=False)
+    async def strava_update_activity(
+        activity_id: int,
+        name: str | None = None,
+        description: str | None = None,
+        append_description: bool = False,
+        visibility: str | None = None,
+        hide_from_home: bool | None = None,
+    ) -> str:
+        """Strava: rename an activity, set or append its notes (description), change its visibility.
+
+        Only the fields you pass are changed. Strava applies the update then returns the
+        activity: the answer lists any field Strava did not apply (visibility changes are not
+        part of Strava's documented API, so check "not_applied").
+
+        Args:
+            activity_id: Strava activity ID
+            name: New title
+            description: New notes text (replaces the current notes unless append_description is true)
+            append_description: Add the text after the existing notes instead of replacing them
+            visibility: everyone, followers_only or only_me
+            hide_from_home: Hide the activity from the home feed (true / false)
+        """
+        user_id = current_user_id()
+        if user_id is None:
+            return _("Unauthenticated MCP request.")
+        if visibility is not None and visibility not in visibilities:
+            return _("visibility must be one of: everyone, followers_only, only_me.")
+        if name is None and description is None and visibility is None and hide_from_home is None:
+            return _("Nothing to change: pass name, description, visibility or hide_from_home.")
+        aid = int(activity_id)
+
+        def run():
+            body = {}
+            if name is not None:
+                body["name"] = name
+            if description is not None:
+                text = description
+                if append_description:
+                    current = (service.get(user_id, f"/activities/{aid}") or {}).get("description") or ""
+                    text = f"{current}\n\n{description}" if current else description
+                body["description"] = text
+            if visibility is not None:
+                body["visibility"] = visibility
+            if hide_from_home is not None:
+                body["hide_from_home"] = str(bool(hide_from_home)).lower()
+            result = service.put(user_id, f"/activities/{aid}", body) or {}
+            applied, ignored = {}, []
+            for key, wanted in body.items():
+                got = result.get(key)
+                expected = wanted == "true" if key == "hide_from_home" else wanted
+                if key == "hide_from_home" and got is None:
+                    applied[key] = expected  # not echoed back by Strava: assume applied
+                elif got == expected:
+                    applied[key] = got
+                else:
+                    ignored.append(key)
+            return {"activity_id": aid, "applied": applied, "not_applied": ignored}
+
+        try:
+            data = await anyio.to_thread.run_sync(run)
+        except StravaError as exc:
+            return str(exc)
+        return json.dumps(data, ensure_ascii=False)

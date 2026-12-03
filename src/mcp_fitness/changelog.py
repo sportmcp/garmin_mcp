@@ -6,6 +6,14 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 21,
+        "date": "2026-12-03",
+        "title": "Edit Strava activities",
+        "items": [
+            ("New", "New strava_update_activity tool: rename an activity, set or append its notes, change its visibility or hide it from the home feed. Strava does not document visibility changes, so the answer says which fields Strava did not apply. It needs the new write permission: reconnect Strava once. It is a “Modify” tool, so the Permissions page can turn it off."),
+        ],
+    },
+    {
         "version": 20,
         "date": "2026-12-03",
         "title": "Strava (read-only)",

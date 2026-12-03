@@ -25,6 +25,7 @@ class FakeStrava:
         self.calls = []
         self.api_status = 200
         self.expires_in = 21600
+        self.ignore_visibility = False
 
     def __call__(self, method, url, **kw):
         self.calls.append((method, url, kw))
@@ -38,6 +39,11 @@ class FakeStrava:
             return FakeResponse(200, {})
         if self.api_status != 200:
             return FakeResponse(self.api_status, {})
+        if method == "PUT":
+            data = dict(kw["data"])
+            if "visibility" in data and self.ignore_visibility:
+                data.pop("visibility")
+            return FakeResponse(200, {**data, "id": 1})
         if "/streams" in url:
             return FakeResponse(200, {"heartrate": {"data": list(range(2000))}})
         return FakeResponse(200, {"url": url, "params": kw.get("params")})
@@ -84,7 +90,7 @@ def _connect(client):
     assert loc.netloc == "www.strava.com" and loc.path == "/oauth/authorize"
     q = parse_qs(loc.query)
     assert q["client_id"] == ["123"] and q["redirect_uri"] == ["http://localhost:8000/strava/callback"]
-    assert q["scope"] == ["read,activity:read_all,profile:read_all"]
+    assert q["scope"] == ["read,activity:read_all,activity:write,profile:read_all"]
     return q["state"][0]
 
 
@@ -176,3 +182,32 @@ def test_strava_tools_are_read_and_follow_permissions(client, fake):
     post(client, "/permissions", {"cat_read": "deny", "tool_strava_get_athlete": "allow"})
     assert "disabled" in _text(mcp_call(client, token, "strava_get_activity", {"activity_id": 1}))
     assert "url" in json.loads(_text(mcp_call(client, token, "strava_get_athlete")))
+
+
+def test_update_activity_applies_and_reports_ignored_fields(client, fake):
+    make_admin(client)
+    token = _new_api_token(client)
+    client.get(f"/strava/callback?code=abc&state={_connect(client)}&scope=read,activity:write")
+    out = json.loads(_text(mcp_call(client, token, "strava_update_activity",
+                                    {"activity_id": 7, "name": "Sortie longue", "description": "RAS", "visibility": "only_me"})))
+    assert out["applied"] == {"name": "Sortie longue", "description": "RAS", "visibility": "only_me"}
+    assert out["not_applied"] == []
+    put = [(u, kw) for m, u, kw in fake.calls if m == "PUT"][-1]
+    assert put[0].endswith("/activities/7") and put[1]["data"]["visibility"] == "only_me"
+    fake.ignore_visibility = True
+    out = json.loads(_text(mcp_call(client, token, "strava_update_activity", {"activity_id": 7, "visibility": "only_me"})))
+    assert out["not_applied"] == ["visibility"]
+
+
+def test_update_activity_append_and_validation(client, fake):
+    make_admin(client)
+    token = _new_api_token(client)
+    client.get(f"/strava/callback?code=abc&state={_connect(client)}&scope=read,activity:write")
+    assert "visibility must be" in _text(mcp_call(client, token, "strava_update_activity", {"activity_id": 7, "visibility": "public"}))
+    assert "Nothing to change" in _text(mcp_call(client, token, "strava_update_activity", {"activity_id": 7}))
+    mcp_call(client, token, "strava_update_activity", {"activity_id": 7, "description": "added", "append_description": True})
+    sent = [kw["data"] for m, u, kw in fake.calls if m == "PUT"][-1]
+    assert sent["description"].endswith("added")
+    # a modify tool: denied when the "modify" category is switched off
+    post(client, "/permissions", {"cat_modify": "deny"})
+    assert "disabled" in _text(mcp_call(client, token, "strava_update_activity", {"activity_id": 7, "name": "x"}))

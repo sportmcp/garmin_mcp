@@ -591,8 +591,11 @@ class WebApp:
                 out = self._strava_page(request, user, 400, error=str(exc))
             else:
                 msg = _("Strava account connected: {name}.").format(name=name)
-                if "activity:read_all" not in (q.get("scope") or ""):
+                granted = q.get("scope") or ""
+                if "activity:read_all" not in granted:
                     msg += " " + _("Private activities will not be readable: reconnect and accept every permission.")
+                if "activity:write" not in granted:
+                    msg += " " + _("Editing activities is not allowed: reconnect and accept every permission.")
                 out = self.redirect("/strava", msg)
         out.delete_cookie("mf_strava_state")
         return out
