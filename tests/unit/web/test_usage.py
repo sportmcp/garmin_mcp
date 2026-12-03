@@ -105,3 +105,11 @@ def test_claude_web_instructions_lead_with_screenshots(client):
 def test_csp_allows_own_images(client):
     csp = client.get("/setup").headers["content-security-policy"]
     assert "img-src 'self'" in csp
+
+
+def test_chatgpt_screenshots_are_shown(client):
+    make_admin(client)
+    page = client.get("/llm").text
+    for i in range(1, 5):
+        assert f"/guides/chatgpt-{i}.png" in page
+        assert client.get(f"/guides/chatgpt-{i}.png").status_code == 200

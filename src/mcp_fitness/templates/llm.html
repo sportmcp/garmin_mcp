@@ -67,11 +67,15 @@
   </section>
 
   <section class="card"><h2>ChatGPT</h2><p>{{ status('ChatGPT') }}</p>
-    <ol class="small"><li>{{ _("Settings → Connectors (or Apps) → Advanced → enable developer mode (on Team / Enterprise, an administrator must allow it).") }}</li>
-    <li>{{ _("Create a custom connector named MCP Fitness with the server URL above.") }}</li>
-    <li>{{ _("Authentication: OAuth — ChatGPT registers itself and opens this site: sign in and authorize.") }}</li>
-    <li>{{ _("In a conversation, enable the connector from the “+” menu.") }}</li></ol>
-    <p class="muted small">{{ _("OpenAI's menus change often; look for “connector” or “MCP” if a label differs.") }}</p>
+    <ol class="small">
+      <li>{{ _("Open Plugins in the sidebar, click “Add”, then “Add custom MCP server”.") }} {% if 'chatgpt-1.png' in guides %}<img class="shot" src="/guides/chatgpt-1.png" alt="">{% endif %}</li>
+      <li>{{ _("Name it MCP Fitness, keep “Server URL”, paste the server address and keep Authentication on OAuth, then confirm:") }}
+        <br><code id="cg-url">{{ mcp_url }}</code> <button class="sm ghost" data-copy="cg-url">{{ _("Copy") }}</button> {% if 'chatgpt-2.png' in guides %}<img class="shot" src="/guides/chatgpt-2.png" alt="">{% endif %}</li>
+      <li>{{ _("ChatGPT then opens this site: sign in if asked, then click “Authorize”.") }} {% if 'chatgpt-3.png' in guides %}<img class="shot" src="/guides/chatgpt-3.png" alt="">{% endif %}</li>
+      <li>{{ _("In a conversation, click “+” and pick MCP Fitness in the list.") }} {% if 'chatgpt-4.png' in guides %}<img class="shot" src="/guides/chatgpt-4.png" alt="">{% endif %}</li>
+    </ol>
+    <p class="muted small">{{ _("If you do not see “Add custom MCP server”, enable developer mode first: Settings → Connectors (or Apps) → Advanced. On Team / Enterprise, an administrator must allow it.") }}</p>
+    <p class="muted small">{{ _("OpenAI's menus change often; look for “plugin”, “connector” or “MCP” if a label differs.") }}</p>
   </section>
 
   <section class="card" id="cursor"><h2>Cursor</h2><p>{{ status('Cursor') }}</p>

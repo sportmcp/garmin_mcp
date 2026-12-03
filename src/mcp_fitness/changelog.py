@@ -6,6 +6,14 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 16,
+        "date": "2026-12-03",
+        "title": "ChatGPT guide screenshots",
+        "items": [
+            ("New", "The ChatGPT instructions now come with four screenshots and follow the current ChatGPT wording (Plugins → Add custom MCP server)."),
+        ],
+    },
+    {
         "version": 15,
         "date": "2026-12-03",
         "title": "Gemini web: limitation noted",
