@@ -18,6 +18,7 @@ from starlette.background import BackgroundTask
 from starlette.routing import Route
 
 from . import SITE_NAME, VERSION
+from . import policy
 from .i18n import COOKIE as LANG_COOKIE, LABELS, SUPPORTED, _, current_lang
 from .changelog import CHANGELOG
 from .db import Database
@@ -122,7 +123,9 @@ class WebApp:
         pool: GarminPool,
         provider: FitnessOAuthProvider,
         store=None,
+        tool_catalog=None,
     ):
+        self.tool_catalog = tool_catalog or (lambda: [])
         self.s, self.db, self.pool, self.provider = settings, db, pool, provider
         self.store = store
         self.throttle = Throttle()
@@ -141,6 +144,7 @@ class WebApp:
         return [
             r("/", self.home),
             r("/healthz", self.healthz),
+            r("/permissions", self.permissions, ("GET", "POST")),
             r("/guides/{name}", self.guide_image),
             r("/favicon.ico", self.static_icon("favicon.ico", "image/x-icon")),
             r("/favicon.svg", self.static_icon("favicon.svg", "image/svg+xml")),
@@ -525,6 +529,46 @@ class WebApp:
             return await self.bad_form(request)
         self.db.delete_api_token(user["id"], request.path_params["token_id"])
         return self.redirect("/account", _("Token revoked."))
+
+    # ------------------------------------------------------------------ tool permissions
+    def _permissions_ctx(self, user_id: int):
+        cats, tools = self.db.permissions_for(user_id)
+        groups = {c: [] for c in policy.CATEGORIES}
+        for name, desc in sorted(self.tool_catalog()):
+            groups[policy.category_of(name)].append(
+                {
+                    "name": name, "desc": desc, "override": tools.get(name),
+                    "allowed": policy.is_allowed(name, cats, tools),
+                }
+            )
+        return dict(
+            categories=[
+                {"key": c, "allowed": cats.get(c, policy.DEFAULTS[c]), "tools": groups[c]}
+                for c in policy.CATEGORIES
+            ]
+        )
+
+    async def permissions(self, request: Request):
+        user, resp = await self.guard(request)
+        if resp:
+            return resp
+        if request.method == "POST":
+            data = await self.form(request)
+            if data is None:
+                return await self.bad_form(request)
+            cats = {
+                c: str(data.get(f"cat_{c}")) == "allow"
+                for c in policy.CATEGORIES if str(data.get(f"cat_{c}")) in ("allow", "deny")
+            }
+            known = {name for name, _desc in self.tool_catalog()}
+            tools = {}
+            for name in known:
+                value = str(data.get(f"tool_{name}", "default"))
+                if value in ("allow", "deny"):
+                    tools[name] = value == "allow"
+            self.db.set_permissions(user["id"], cats, tools)
+            return self.redirect("/permissions", _("Permissions saved."))
+        return self.render(request, "permissions.html", **self._permissions_ctx(user["id"]))
 
     # ------------------------------------------------------------------ own account
     async def account(self, request: Request):

@@ -20,6 +20,7 @@ from mcp.server.lowlevel.server import request_ctx
 from mcp.types import Icon
 
 from . import SITE_NAME
+from . import policy
 from .i18n import _
 from .garmin_pool import GarminNotConnected, GarminPool
 from .oauth import SCOPE, FitnessOAuthProvider
@@ -118,4 +119,5 @@ def build_mcp(settings, db, pool: GarminPool, provider: FitnessOAuthProvider, st
         from .file_tools import register_file_tools
 
         register_file_tools(fastmcp, client, store, settings.public_url)
+    policy.install(fastmcp, db, settings.public_url, current_user_id)
     return fastmcp

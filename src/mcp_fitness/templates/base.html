@@ -65,6 +65,7 @@ details summary{cursor:pointer;color:var(--accent-d);font-weight:600;margin:8px 
     <a href="/" class="{{ 'on' if path=='/' }}">{{ _("Home") }}</a>
     <a href="/garmin" class="{{ 'on' if path.startswith('/garmin') }}">Garmin</a>
     <a href="/llm" class="{{ 'on' if path.startswith('/llm') }}">{{ _("LLM setup") }}</a>
+    <a href="/permissions" class="{{ 'on' if path=='/permissions' }}">{{ _("Permissions") }}</a>
     <a href="/account" class="{{ 'on' if path=='/account' }}">{{ _("My account") }}</a>
     {% if me['is_admin'] %}<a href="/admin/users" class="{{ 'on' if path.startswith('/admin') }}">{{ _("Administration") }}</a>{% endif %}
   </nav>

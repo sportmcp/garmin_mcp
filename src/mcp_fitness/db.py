@@ -40,6 +40,13 @@ CREATE TABLE IF NOT EXISTS usage (
     requests INTEGER NOT NULL DEFAULT 1,
     PRIMARY KEY (user_id, label, via)
 );
+CREATE TABLE IF NOT EXISTS tool_permissions (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,              -- 'category' or 'tool'
+    name TEXT NOT NULL,
+    allowed INTEGER NOT NULL,
+    PRIMARY KEY (user_id, kind, name)
+);
 CREATE TABLE IF NOT EXISTS oauth_clients (
     client_id TEXT PRIMARY KEY,
     data TEXT NOT NULL
@@ -251,6 +258,23 @@ class Database:
                 "last_seen=excluded.last_seen, requests=requests+1, user_agent=excluded.user_agent",
                 (user_id, label, via, user_agent[:200], now, now),
             )
+
+    def permissions_for(self, user_id: int) -> tuple[dict[str, bool], dict[str, bool]]:
+        with self.connect() as c:
+            rows = c.execute(
+                "SELECT kind, name, allowed FROM tool_permissions WHERE user_id=?", (user_id,)
+            ).fetchall()
+        cats = {r["name"]: bool(r["allowed"]) for r in rows if r["kind"] == "category"}
+        tools = {r["name"]: bool(r["allowed"]) for r in rows if r["kind"] == "tool"}
+        return cats, tools
+
+    def set_permissions(self, user_id: int, categories: dict[str, bool], tools: dict[str, bool]) -> None:
+        """Replace every stored permission of a user."""
+        with self.transaction() as c:
+            c.execute("DELETE FROM tool_permissions WHERE user_id=?", (user_id,))
+            rows = [(user_id, "category", k, int(v)) for k, v in categories.items()]
+            rows += [(user_id, "tool", k, int(v)) for k, v in tools.items()]
+            c.executemany("INSERT INTO tool_permissions VALUES (?,?,?,?)", rows)
 
     def usage_for_user(self, user_id: int):
         with self.connect() as c:

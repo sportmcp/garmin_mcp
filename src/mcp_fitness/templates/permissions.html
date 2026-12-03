@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Permissions") }} · {{ site }}{% endblock %}
+{% macro catinfo(key) %}{% if key=='read' %}{{ _("Read: fetch data, download files. Nothing changes in your Garmin account.") }}{% elif key=='write' %}{{ _("Write: add new data (workouts, weigh-ins, food logs, scheduling…).") }}{% elif key=='modify' %}{{ _("Modify: change existing data (names, types, settings, zones…).") }}{% else %}{{ _("Delete: remove or unschedule data.") }}{% endif %}{% endmacro %}
+{% macro catname(key) %}{% if key=='read' %}{{ _("Read") }}{% elif key=='write' %}{{ _("Write") }}{% elif key=='modify' %}{{ _("Modify") }}{% else %}{{ _("Delete") }}{% endif %}{% endmacro %}
+{% block content %}
+<h1>{{ _("Permissions") }}</h1>
+<p class="muted">{{ _("Choose what your assistants may do with your Garmin account. Every tool stays visible to the assistant; a denied tool does nothing and answers with a link to this page. Settings apply to all your assistants and tokens.") }}</p>
+<form method="post" action="/permissions">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% for cat in categories %}
+  <div class="card" style="margin-bottom:14px">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <div><h2 style="margin:0">{{ catname(cat['key']) }} <span class="pill {{ 'g' if cat['allowed'] }}">{{ cat['tools']|length }}</span></h2>
+        <p class="muted small" style="margin:4px 0 0">{{ catinfo(cat['key']) }}</p></div>
+      <select name="cat_{{ cat['key'] }}" style="width:auto">
+        <option value="allow" {{ 'selected' if cat['allowed'] }}>{{ _("Allow all") }}</option>
+        <option value="deny" {{ 'selected' if not cat['allowed'] }}>{{ _("Deny all") }}</option>
+      </select>
+    </div>
+    <details style="margin-top:10px"><summary>{{ _("Tool by tool") }}</summary>
+      <table>
+      {% for t in cat['tools'] %}
+        <tr id="{{ t['name'] }}"><td><code>{{ t['name'] }}</code><div class="muted small">{{ t['desc'] }}</div></td>
+        <td style="width:170px"><select name="tool_{{ t['name'] }}">
+          <option value="default" {{ 'selected' if t['override'] is none }}>{{ _("Follow category") }} ({{ _("allowed") if cat['allowed'] else _("denied") }})</option>
+          <option value="allow" {{ 'selected' if t['override'] is true }}>{{ _("Allow") }}</option>
+          <option value="deny" {{ 'selected' if t['override'] is false }}>{{ _("Deny") }}</option>
+        </select></td></tr>
+      {% endfor %}
+      </table>
+    </details>
+  </div>
+  {% endfor %}
+  <p><button>{{ _("Save") }}</button></p>
+</form>
+<script>
+(function(){var h=location.hash.slice(1);if(!h)return;var e=document.getElementById(h);if(!e)return;
+var d=e.closest('details');if(d)d.open=true;e.scrollIntoView();e.style.outline='2px solid var(--accent)';})();
+</script>
+{% endblock %}

@@ -23,10 +23,17 @@ def create_app(settings: Settings | None = None):
     provider = FitnessOAuthProvider(db, settings.public_url)
     store = DownloadStore(settings.data_dir / "downloads")
     fastmcp = build_mcp(settings, db, pool, provider, store)
+
+    def tool_catalog():
+        return [
+            (t.name, (t.description or "").strip().splitlines()[0] if t.description else "")
+            for t in fastmcp._tool_manager.list_tools()
+        ]
+
     app = fastmcp.streamable_http_app()  # /mcp + OAuth endpoints (/authorize, /token, ...)
     app.add_middleware(UsageMiddleware, provider=provider, db=db)
     app.add_middleware(LangMiddleware)
-    app.router.routes.extend(WebApp(settings, db, pool, provider, store).routes())
+    app.router.routes.extend(WebApp(settings, db, pool, provider, store, tool_catalog).routes())
     app.state.fitness = {"db": db, "pool": pool, "settings": settings, "provider": provider, "store": store}
     return app
 

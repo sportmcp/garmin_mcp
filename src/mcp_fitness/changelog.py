@@ -6,6 +6,14 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 18,
+        "date": "2026-12-03",
+        "title": "Tool permissions",
+        "items": [
+            ("New", "New “Permissions” page: allow or deny whole categories (read, write, modify, delete) or single tools. Denied tools stay listed but answer with a link to the page. Deleting is denied by default."),
+        ],
+    },
+    {
         "version": 17,
         "date": "2026-12-03",
         "title": "Mistral (Le Chat) added",
