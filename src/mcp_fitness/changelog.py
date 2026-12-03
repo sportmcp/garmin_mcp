@@ -6,6 +6,14 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 23,
+        "date": "2026-12-03",
+        "title": "Strava removed",
+        "items": [
+            ("Removed", "The Strava integration (page, strava_* tools, stored tokens) is gone: Strava's API now requires a paid subscription. Stored Strava tokens are deleted from the database."),
+        ],
+    },
+    {
         "version": 22,
         "date": "2026-12-03",
         "title": "Strava via stravalib",

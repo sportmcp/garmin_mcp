@@ -19,7 +19,6 @@ from starlette.routing import Route
 
 from . import SITE_NAME, VERSION
 from . import policy
-from .strava import StravaError
 from .i18n import COOKIE as LANG_COOKIE, LABELS, SUPPORTED, _, current_lang
 from .changelog import CHANGELOG
 from .db import Database
@@ -125,9 +124,7 @@ class WebApp:
         provider: FitnessOAuthProvider,
         store=None,
         tool_catalog=None,
-        strava=None,
     ):
-        self.strava = strava
         self.tool_catalog = tool_catalog or (lambda: [])
         self.s, self.db, self.pool, self.provider = settings, db, pool, provider
         self.store = store
@@ -147,10 +144,6 @@ class WebApp:
         return [
             r("/", self.home),
             r("/healthz", self.healthz),
-            r("/strava", self.strava_page),
-            r("/strava/connect", self.strava_connect, ("POST",)),
-            r("/strava/callback", self.strava_callback),
-            r("/strava/disconnect", self.strava_disconnect, ("POST",)),
             r("/permissions", self.permissions, ("GET", "POST")),
             r("/guides/{name}", self.guide_image),
             r("/favicon.ico", self.static_icon("favicon.ico", "image/x-icon")),
@@ -197,7 +190,6 @@ class WebApp:
             path=request.url.path,
             mcp_url=self.s.mcp_url,
             public_url=self.s.public_url,
-            strava_enabled=self.strava is not None,
         )
         resp = HTMLResponse(self.env.get_template(template).render(**ctx), status_code=status)
         self._finish(resp, csrf=csrf, clear_flash=bool(flash))
@@ -537,78 +529,6 @@ class WebApp:
             return await self.bad_form(request)
         self.db.delete_api_token(user["id"], request.path_params["token_id"])
         return self.redirect("/account", _("Token revoked."))
-
-    # ------------------------------------------------------------------ Strava
-    def _strava_page(self, request, user, status=200, **extra):
-        row = self.strava.db.get_strava(user["id"]) if self.strava else None
-        return self.render(
-            request, "strava.html", status,
-            row=row, configured=self.strava is not None,
-            callback_domain=self.strava.callback_domain if self.strava else "",
-            redirect_uri=f"{self.s.public_url}/strava/callback",
-            **extra,
-        )
-
-    async def strava_page(self, request: Request):
-        user, resp = await self.guard(request)
-        if resp:
-            return resp
-        return self._strava_page(request, user)
-
-    async def strava_connect(self, request: Request):
-        user, resp = await self.guard(request)
-        if resp:
-            return resp
-        if await self.form(request) is None:
-            return await self.bad_form(request)
-        if self.strava is None:
-            return self.redirect("/strava")
-        state = new_token()
-        out = RedirectResponse(self.strava.authorize_url(state), status_code=303)
-        out.set_cookie(
-            "mf_strava_state", state, httponly=True, samesite="lax",
-            secure=self.s.secure_cookies, max_age=600,
-        )
-        return self._finish(out)
-
-    async def strava_callback(self, request: Request):
-        user, resp = await self.guard(request)
-        if resp:
-            return resp
-        q = request.query_params
-        expected = request.cookies.get("mf_strava_state")
-        out = None
-        if self.strava is None or not expected or not hmac.compare_digest(expected, q.get("state", "")):
-            out = self._strava_page(request, user, 400, error=_("Invalid or expired Strava request. Try connecting again."))
-        elif q.get("error") or not q.get("code"):
-            out = self._strava_page(request, user, 400, error=_("Strava authorization was cancelled."))
-        else:
-            try:
-                name = await anyio.to_thread.run_sync(
-                    self.strava.connect, user["id"], q["code"], q.get("scope")
-                )
-            except StravaError as exc:
-                out = self._strava_page(request, user, 400, error=str(exc))
-            else:
-                msg = _("Strava account connected: {name}.").format(name=name)
-                granted = q.get("scope") or ""
-                if "activity:read_all" not in granted:
-                    msg += " " + _("Private activities will not be readable: reconnect and accept every permission.")
-                if "activity:write" not in granted:
-                    msg += " " + _("Editing activities is not allowed: reconnect and accept every permission.")
-                out = self.redirect("/strava", msg)
-        out.delete_cookie("mf_strava_state")
-        return out
-
-    async def strava_disconnect(self, request: Request):
-        user, resp = await self.guard(request)
-        if resp:
-            return resp
-        if await self.form(request) is None:
-            return await self.bad_form(request)
-        if self.strava is not None:
-            await anyio.to_thread.run_sync(self.strava.disconnect, user["id"])
-        return self.redirect("/strava", _("Strava account disconnected."))
 
     # ------------------------------------------------------------------ tool permissions
     def _permissions_ctx(self, user_id: int):

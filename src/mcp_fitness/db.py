@@ -40,15 +40,7 @@ CREATE TABLE IF NOT EXISTS usage (
     requests INTEGER NOT NULL DEFAULT 1,
     PRIMARY KEY (user_id, label, via)
 );
-CREATE TABLE IF NOT EXISTS strava_tokens (
-    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-    access_token TEXT NOT NULL,
-    refresh_token TEXT NOT NULL,
-    expires_at REAL NOT NULL,
-    athlete_id INTEGER,
-    athlete_name TEXT,
-    scope TEXT
-);
+DROP TABLE IF EXISTS strava_tokens;
 CREATE TABLE IF NOT EXISTS tool_permissions (
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     kind TEXT NOT NULL,              -- 'category' or 'tool'
@@ -267,28 +259,6 @@ class Database:
                 "last_seen=excluded.last_seen, requests=requests+1, user_agent=excluded.user_agent",
                 (user_id, label, via, user_agent[:200], now, now),
             )
-
-    def get_strava(self, user_id: int):
-        with self.connect() as c:
-            return c.execute("SELECT * FROM strava_tokens WHERE user_id=?", (user_id,)).fetchone()
-
-    def save_strava(self, user_id: int, access_token: str, refresh_token: str, expires_at: float,
-                    athlete_id=None, athlete_name=None, scope=None) -> None:
-        """Insert or refresh a user's Strava tokens (athlete info kept when not given)."""
-        with self.transaction() as c:
-            old = c.execute("SELECT * FROM strava_tokens WHERE user_id=?", (user_id,)).fetchone()
-            if old is not None:
-                athlete_id = athlete_id if athlete_id is not None else old["athlete_id"]
-                athlete_name = athlete_name if athlete_name is not None else old["athlete_name"]
-                scope = scope if scope is not None else old["scope"]
-            c.execute(
-                "INSERT OR REPLACE INTO strava_tokens VALUES (?,?,?,?,?,?,?)",
-                (user_id, access_token, refresh_token, expires_at, athlete_id, athlete_name, scope),
-            )
-
-    def delete_strava(self, user_id: int) -> None:
-        with self.transaction() as c:
-            c.execute("DELETE FROM strava_tokens WHERE user_id=?", (user_id,))
 
     def permissions_for(self, user_id: int) -> tuple[dict[str, bool], dict[str, bool]]:
         with self.connect() as c:

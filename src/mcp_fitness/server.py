@@ -12,7 +12,6 @@ from .mcp_app import build_mcp
 from .oauth import FitnessOAuthProvider
 from .i18n import LangMiddleware
 from .usage import UsageMiddleware
-from .strava import StravaService
 from .web import WebApp
 
 
@@ -23,8 +22,7 @@ def create_app(settings: Settings | None = None):
     pool = GarminPool(settings.garmin_dir)
     provider = FitnessOAuthProvider(db, settings.public_url)
     store = DownloadStore(settings.data_dir / "downloads")
-    strava = StravaService(settings, db) if settings.strava_enabled else None
-    fastmcp = build_mcp(settings, db, pool, provider, store, strava=strava)
+    fastmcp = build_mcp(settings, db, pool, provider, store)
 
     def tool_catalog():
         return [
@@ -35,7 +33,7 @@ def create_app(settings: Settings | None = None):
     app = fastmcp.streamable_http_app()  # /mcp + OAuth endpoints (/authorize, /token, ...)
     app.add_middleware(UsageMiddleware, provider=provider, db=db)
     app.add_middleware(LangMiddleware)
-    app.router.routes.extend(WebApp(settings, db, pool, provider, store, tool_catalog, strava).routes())
+    app.router.routes.extend(WebApp(settings, db, pool, provider, store, tool_catalog).routes())
     app.state.fitness = {"db": db, "pool": pool, "settings": settings, "provider": provider, "store": store}
     return app
 

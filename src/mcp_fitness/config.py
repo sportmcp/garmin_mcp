@@ -15,12 +15,6 @@ class Settings:
     host: str
     port: int
     session_days: int = 14
-    strava_client_id: str = ""
-    strava_client_secret: str = ""
-
-    @property
-    def strava_enabled(self) -> bool:
-        return bool(self.strava_client_id and self.strava_client_secret)
 
     @property
     def secure_cookies(self) -> bool:
@@ -57,6 +51,4 @@ def load_settings() -> Settings:
         data_dir=data_dir,
         host=os.getenv("MCP_FITNESS_HOST", "0.0.0.0"),
         port=port,
-        strava_client_id=os.getenv("STRAVA_CLIENT_ID", "").strip(),
-        strava_client_secret=os.getenv("STRAVA_CLIENT_SECRET", "").strip(),
     )
