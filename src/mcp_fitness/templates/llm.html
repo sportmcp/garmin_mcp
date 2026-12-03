@@ -52,6 +52,7 @@
   </section>
 
   <section class="card" id="gemini"><h2>Gemini</h2><p>{{ status('Gemini') }}</p>
+    <div class="msg warn small">{{ _("The Gemini web app does not allow adding MCP servers yet: only the business versions of Gemini (Google Workspace / Gemini Enterprise) support it. Individual users can use Gemini CLI, below.") }}</div>
     <p class="small"><strong>Gemini CLI</strong> — {{ _("in ~/.gemini/settings.json:") }}</p>
 <pre id="b1">{
   "mcpServers": {
@@ -62,7 +63,7 @@
   }
 }</pre><button class="sm ghost" data-copy="b1">{{ _("Copy") }}</button>
     {{ tokenbox("gemini", "Gemini CLI") }}
-    <p class="muted small">{{ _("For OAuth: set only \"url\" (no headers) then run /mcp auth mcp-fitness. The consumer Gemini app does not, to our knowledge, offer custom MCP servers.") }}</p>
+    <p class="muted small">{{ _("For OAuth: set only \"url\" (no headers) then run /mcp auth mcp-fitness.") }}</p>
   </section>
 
   <section class="card"><h2>ChatGPT</h2><p>{{ status('ChatGPT') }}</p>

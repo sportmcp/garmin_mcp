@@ -6,6 +6,14 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 15,
+        "date": "2026-12-03",
+        "title": "Gemini web: limitation noted",
+        "items": [
+            ("Changed", "LLM setup: the Gemini block now states that Gemini web cannot add MCP servers; only the business versions can. Gemini CLI remains the option for individuals."),
+        ],
+    },
+    {
         "version": 14,
         "date": "2026-12-03",
         "title": "Screenshots and icon now load",
