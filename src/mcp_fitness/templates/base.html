@@ -14,17 +14,17 @@
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 a{color:var(--accent-d)}
 header.top{background:var(--card);border-bottom:1px solid var(--line)}
-.bar{max-width:1080px;margin:0 auto;padding:0 16px;display:flex;align-items:center;gap:20px;min-height:56px;flex-wrap:wrap;column-gap:12px}
+.bar{max-width:1200px;margin:0 auto;padding:0 16px;display:flex;align-items:center;gap:20px;min-height:56px;flex-wrap:wrap;column-gap:12px}
 .brand{font-weight:700;font-size:1.1rem;color:var(--text);text-decoration:none;display:flex;align-items:center;gap:8px}
 .brand svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-nav{display:flex;gap:2px;flex-wrap:wrap;flex:1}
+nav{display:flex;gap:2px;flex-wrap:nowrap;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
 nav a{white-space:nowrap;padding:6px 9px;border-radius:8px;color:var(--muted);text-decoration:none;font-size:.95rem}
 nav a:hover{background:var(--code)}nav a.on{color:var(--text);background:var(--code);font-weight:600}
 .ver{font-size:.78rem;font-weight:600;color:var(--accent-d);background:var(--ok);border-radius:99px;padding:2px 9px;text-decoration:none;margin-left:-10px}.ver:hover{background:var(--code)}
 .lang a{color:var(--muted);text-decoration:none;font-size:.8rem;font-weight:600;padding:2px 5px;border-radius:6px}.lang a.cur{color:var(--text);background:var(--code)}.lang a:hover{background:var(--code)}
 .foot{text-align:center;color:var(--muted);font-size:.82rem;padding:0 16px 32px}.foot a{color:var(--muted)}
 .who{display:flex;align-items:center;gap:10px;font-size:.9rem;color:var(--muted)}
-main{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 64px}
 h1{font-size:1.6rem;margin:.2em 0 .6em}h2{font-size:1.15rem;margin:0 0 .6em}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px}
 .shot{display:block;max-width:100%;margin:8px 0;border:1px solid var(--line);border-radius:8px}
@@ -52,7 +52,9 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row form{margin:0}
 .auth{max-width:420px;margin:8vh auto 0}.auth .brand{justify-content:center;font-size:1.4rem;margin-bottom:18px}
 details summary{cursor:pointer;color:var(--accent-d);font-weight:600;margin:8px 0}
-@media (max-width:640px){.hide-s{display:none}.bar{padding-top:8px;padding-bottom:8px}nav{order:3;flex-basis:100%}.who{margin-left:auto}}
+@media (max-width:1150px){.who .u{display:none}.who .lang{display:none}nav a{padding:6px 7px;font-size:.9rem}}
+@media (max-width:1000px){nav{order:3;flex-basis:100%;flex-wrap:wrap;overflow:visible}.who{margin-left:auto}}
+@media (max-width:640px){nav{flex-wrap:wrap;overflow:visible}.hide-s{display:none}.bar{padding-top:8px;padding-bottom:8px}nav{order:3;flex-basis:100%}.who{margin-left:auto}}
 </style>
 </head>
 <body>
@@ -69,7 +71,7 @@ details summary{cursor:pointer;color:var(--accent-d);font-weight:600;margin:8px 
     <a href="/account" class="{{ 'on' if path=='/account' }}">{{ _("My account") }}</a>
     {% if me['is_admin'] %}<a href="/admin/users" class="{{ 'on' if path.startswith('/admin') }}">{{ _("Administration") }}</a>{% endif %}
   </nav>
-  <div class="who">{{ langswitch() }}<span>{{ me['username'] }}</span>
+  <div class="who">{{ langswitch() }}<span class="u">{{ me['username'] }}</span>
     <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost sm">{{ _("Sign out") }}</button></form></div>
 </div></header>
 {% endif %}

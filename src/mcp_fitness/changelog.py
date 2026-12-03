@@ -6,6 +6,14 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 19,
+        "date": "2026-12-03",
+        "title": "Header always on one line",
+        "items": [
+            ("Fixed", "The top menu no longer wraps onto two lines on desktop widths; the user name and language switch (still in the footer) are hidden on narrower windows, and the menu moves to a second row below 1000 px."),
+        ],
+    },
+    {
         "version": 18,
         "date": "2026-12-03",
         "title": "Tool permissions",
