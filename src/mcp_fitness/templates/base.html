@@ -66,6 +66,7 @@ details summary{cursor:pointer;color:var(--accent-d);font-weight:600;margin:8px 
   <nav>
     <a href="/" class="{{ 'on' if path=='/' }}">{{ _("Home") }}</a>
     <a href="/garmin" class="{{ 'on' if path.startswith('/garmin') }}">Garmin</a>
+    {% if strava_enabled %}<a href="/strava" class="{{ 'on' if path.startswith('/strava') }}">Strava</a>{% endif %}
     <a href="/llm" class="{{ 'on' if path.startswith('/llm') }}">{{ _("LLM setup") }}</a>
     <a href="/permissions" class="{{ 'on' if path=='/permissions' }}">{{ _("Permissions") }}</a>
     <a href="/account" class="{{ 'on' if path=='/account' }}">{{ _("My account") }}</a>

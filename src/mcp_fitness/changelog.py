@@ -6,6 +6,14 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 20,
+        "date": "2026-12-03",
+        "title": "Strava (read-only)",
+        "items": [
+            ("New", "New optional Strava connection: when STRAVA_CLIENT_ID and STRAVA_CLIENT_SECRET are set, a Strava page lets you link your account and eight read-only strava_* tools (profile, stats, activities, laps, zones, streams, gear) become available. They follow the Permissions page."),
+        ],
+    },
+    {
         "version": 19,
         "date": "2026-12-03",
         "title": "Header always on one line",

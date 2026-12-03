@@ -80,7 +80,7 @@ def _garmin_modules():
             yield module
 
 
-def build_mcp(settings, db, pool: GarminPool, provider: FitnessOAuthProvider, store=None) -> FastMCP:
+def build_mcp(settings, db, pool: GarminPool, provider: FitnessOAuthProvider, store=None, strava=None) -> FastMCP:
     client = _GarminProxy(UserClientRouter(pool, db))
     enabled, disabled = _resolve_tool_filters()
     profile = _resolve_tool_profile()
@@ -119,5 +119,9 @@ def build_mcp(settings, db, pool: GarminPool, provider: FitnessOAuthProvider, st
         from .file_tools import register_file_tools
 
         register_file_tools(fastmcp, client, store, settings.public_url)
+    if strava is not None:
+        from .strava_tools import register as register_strava
+
+        register_strava(fastmcp, strava, current_user_id)
     policy.install(fastmcp, db, settings.public_url, current_user_id)
     return fastmcp

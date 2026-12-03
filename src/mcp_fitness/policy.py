@@ -28,7 +28,7 @@ _DELETE_PREFIXES = ("delete_", "unschedule_")
 
 def category_of(name: str) -> str:
     name = name.lower()
-    if name in _READ_OVERRIDES or name in READ_ONLY_TOOLS:
+    if name in _READ_OVERRIDES or name in READ_ONLY_TOOLS or name.startswith(("strava_get_", "strava_list_")):
         return "read"
     if name in ADDITIVE_TOOLS:
         return "write"

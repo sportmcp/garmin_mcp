@@ -31,7 +31,7 @@ def test_every_registered_tool_is_classified_upstream(client):
     from .conftest import sse_json
 
     names = {t["name"] for t in sse_json(r)["result"]["tools"]}
-    assert not names - ALL_ANNOTATED_TOOLS, "classify new upstream tools"
+    assert not {n for n in names if not n.startswith("strava_")} - ALL_ANNOTATED_TOOLS, "classify new upstream tools"
 
 
 def test_resolution_order():
