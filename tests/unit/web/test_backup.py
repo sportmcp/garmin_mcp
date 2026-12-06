@@ -29,7 +29,7 @@ def test_admin_downloads_db_and_full_backup(client, tmp_path):
 
     r = post(client, "/admin/backup/full")
     z = zipfile.ZipFile(io.BytesIO(r.content))
-    assert sorted(z.namelist()) == ["garmin/1/garmin_tokens.json", "mcp_fitness.sqlite3"]
+    assert sorted(z.namelist()) == ["garmin/1/garmin_tokens.json", "manifest.json", "mcp_fitness.sqlite3"]
     assert json.loads(z.read("garmin/1/garmin_tokens.json")) == {"di_token": "t"}
 
 

@@ -41,6 +41,10 @@ CREATE TABLE IF NOT EXISTS usage (
     PRIMARY KEY (user_id, label, via)
 );
 DROP TABLE IF EXISTS strava_tokens;
+CREATE TABLE IF NOT EXISTS app_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS tool_permissions (
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     kind TEXT NOT NULL,              -- 'category' or 'tool'
@@ -290,6 +294,15 @@ class Database:
         for r in rows:
             out.setdefault(r["user_id"], []).append(r)
         return out
+
+    def get_setting(self, key: str, default: str | None = None) -> str | None:
+        with self.connect() as c:
+            row = c.execute("SELECT value FROM app_settings WHERE key=?", (key,)).fetchone()
+        return row["value"] if row else default
+
+    def set_setting(self, key: str, value: str) -> None:
+        with self.transaction() as c:
+            c.execute("INSERT OR REPLACE INTO app_settings VALUES (?,?)", (key, value))
 
     def snapshot(self, dest: Path) -> None:
         """Consistent copy of the live database (safe while the app is serving)."""

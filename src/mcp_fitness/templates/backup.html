@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Backup") }} · {{ site }}{% endblock %}
+{% block content %}
+<h1>{{ _("Administration") }}</h1>
+<p class="row"><a href="/admin/users">{{ _("Users") }}</a> · <strong>{{ _("Backup") }}</strong></p>
+{% if error %}<div class="msg err">{{ error }}</div>{% endif %}
+{% if ok %}<div class="msg ok">{{ ok }}</div>{% endif %}
+
+<h2>{{ _("Backup to an S3 bucket") }}</h2>
+<div class="card" style="max-width:720px">
+  <p class="muted small">{{ _("Works with any S3-compatible store such as Garage or MinIO (path-style addressing, no region needed). Each backup is a .zip holding a consistent copy of the database and, if selected, every user's Garmin tokens.") }}</p>
+  <form method="post" action="/admin/backup/settings">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="ep">{{ _("Endpoint URL") }}</label>
+    <input id="ep" type="text" name="endpoint" value="{{ cfg.endpoint }}" placeholder="http://nas.local:3900" autocomplete="off">
+    <label for="bk">{{ _("Bucket") }}</label>
+    <input id="bk" type="text" name="bucket" value="{{ cfg.bucket }}" placeholder="mcp-fitness-backup" autocomplete="off">
+    <label for="ak">{{ _("Access key ID") }}</label>
+    <input id="ak" type="text" name="access_key" value="{{ cfg.access_key }}" autocomplete="off">
+    <label for="sk">{{ _("Secret access key") }}</label>
+    <input id="sk" type="password" name="secret_key" value="" placeholder="{{ _('(unchanged)') if has_secret else '' }}" autocomplete="new-password">
+    <label for="px">{{ _("Folder (key prefix)") }}</label>
+    <input id="px" type="text" name="prefix" value="{{ cfg.prefix }}" placeholder="mcp-fitness/" autocomplete="off">
+    <div class="row">
+      <div><label for="iv">{{ _("Back up every (hours, 0 = manual only)") }}</label>
+        <input id="iv" type="number" min="0" name="interval_hours" value="{{ cfg.interval_hours }}"></div>
+      <div><label for="kp">{{ _("Backups to keep (0 = keep all)") }}</label>
+        <input id="kp" type="number" min="0" name="keep" value="{{ cfg.keep }}"></div>
+    </div>
+    <label class="check"><input type="checkbox" name="include_tokens" value="1" {{ 'checked' if cfg.include_tokens }}> {{ _("Include Garmin tokens (needed to restore the Garmin connections)") }}</label>
+    <label class="check"><input type="checkbox" name="verify_tls" value="1" {{ 'checked' if cfg.verify_tls }}> {{ _("Verify the TLS certificate (untick for a self-signed certificate)") }}</label>
+    <div class="row">
+      <button>{{ _("Save") }}</button>
+      <button class="ghost" formaction="/admin/backup/test">{{ _("Test the connection") }}</button>
+    </div>
+  </form>
+  <div class="msg warn small" style="margin-top:14px">{{ _("The backups contain password hashes and, if selected, the Garmin tokens of every user: keep the bucket private. The S3 keys are stored in the database (and therefore in the backups).") }}</div>
+</div>
+
+<div class="card" style="max-width:720px">
+  <h2 style="margin-top:0">{{ _("Last backup") }}</h2>
+  {% if last %}
+    <p>{% if last.ok %}<span class="pill g">{{ _("success") }}</span>{% else %}<span class="pill">{{ _("failed") }}</span>{% endif %}
+      <span title="{{ last.time|ago }}">{{ last.time|ago }}</span></p>
+    <p class="small">{{ last.message }}{% if last.key %}<br><code>{{ last.key }}</code> · {{ (last.size / 1024)|round(1) }} KB{% endif %}</p>
+  {% else %}<p class="muted small">{{ _("No backup has run yet.") }}</p>{% endif %}
+  <form method="post" action="/admin/backup/run"><input type="hidden" name="csrf" value="{{ csrf }}"><button>{{ _("Back up now") }}</button></form>
+</div>
+
+<h2 style="margin-top:28px">{{ _("Manual download") }}</h2>
+<div class="card" style="max-width:720px">
+  <p class="muted small">{{ _("Data lives in the /data volume: the SQLite database (accounts, password hashes, tokens, statistics) and, per user, garmin/<id>/garmin_tokens.json. The copy is consistent even while the app is in use.") }}</p>
+  <div class="msg warn small">{{ _("These files are sensitive: the full backup gives access to every user's Garmin account. Keep it encrypted and do not share it.") }}</div>
+  <div class="row">
+    <form method="post" action="/admin/backup/db"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost">{{ _("Download the database (.sqlite3)") }}</button></form>
+    <form method="post" action="/admin/backup/full" data-confirm="{{ _("The backup contains every user's Garmin tokens. Continue?") }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button>{{ _("Full backup (.zip)") }}</button></form>
+  </div>
+</div>
+{% endblock %}

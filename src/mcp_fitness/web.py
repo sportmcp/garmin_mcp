@@ -6,7 +6,6 @@ import hmac
 import re
 import tempfile
 import time
-import zipfile
 from pathlib import Path
 from urllib.parse import quote, unquote, urlparse
 
@@ -19,6 +18,7 @@ from starlette.routing import Route
 
 from . import SITE_NAME, VERSION
 from . import policy
+from .backup import BackupConfig, BackupError, build_archive, load_config, load_last, save_config, validate
 from .i18n import COOKIE as LANG_COOKIE, LABELS, SUPPORTED, _, current_lang
 from .changelog import CHANGELOG
 from .db import Database
@@ -124,7 +124,9 @@ class WebApp:
         provider: FitnessOAuthProvider,
         store=None,
         tool_catalog=None,
+        backup=None,
     ):
+        self.backup_service = backup
         self.tool_catalog = tool_catalog or (lambda: [])
         self.s, self.db, self.pool, self.provider = settings, db, pool, provider
         self.store = store
@@ -166,6 +168,10 @@ class WebApp:
             r("/llm/tokens/{token_id:int}/delete", self.token_delete, ("POST",)),
             r("/account", self.account, ("GET", "POST")),
             r("/admin/users", self.users),
+            r("/admin/backup", self.backup_page),
+            r("/admin/backup/settings", self.backup_settings, ("POST",)),
+            r("/admin/backup/test", self.backup_test, ("POST",)),
+            r("/admin/backup/run", self.backup_run, ("POST",)),
             r("/admin/backup/{kind}", self.backup, ("POST",)),
             r("/admin/users/create", self.user_create, ("POST",)),
             r("/admin/users/{uid:int}/reset", self.user_reset, ("POST",)),
@@ -719,6 +725,82 @@ class WebApp:
         self.pool.disconnect(uid)
         return self.redirect("/admin/users", _("User {name} deleted.").format(name=target["username"]))
 
+    # ------------------------------------------------------------------ S3 backup
+    def _backup_response(self, request, status=200, cfg=None, **extra):
+        cfg = cfg or load_config(self.db)
+        ctx = dict(cfg=cfg, last=load_last(self.db), error=None, has_secret=bool(cfg.secret_key))
+        ctx.update(extra)
+        return self.render(request, "backup.html", status, **ctx)
+
+    async def backup_page(self, request: Request):
+        user, resp = await self.guard(request, admin=True)
+        if resp:
+            return resp
+        return self._backup_response(request)
+
+    def _cfg_from_form(self, data) -> BackupConfig:
+        old = load_config(self.db)
+
+        def num(name, default):
+            try:
+                return int(str(data.get(name, default)).strip() or default)
+            except ValueError:
+                return default
+
+        return BackupConfig(
+            endpoint=str(data.get("endpoint", "")).strip().rstrip("/"),
+            bucket=str(data.get("bucket", "")).strip(),
+            access_key=str(data.get("access_key", "")).strip(),
+            secret_key=str(data.get("secret_key", "")).strip() or old.secret_key,  # blank = keep
+            prefix=str(data.get("prefix", "")).strip().lstrip("/"),
+            verify_tls=str(data.get("verify_tls")) == "1",
+            include_tokens=str(data.get("include_tokens")) == "1",
+            interval_hours=num("interval_hours", 24),
+            keep=num("keep", 14),
+        )
+
+    async def backup_settings(self, request: Request):
+        user, resp = await self.guard(request, admin=True)
+        if resp:
+            return resp
+        data = await self.form(request)
+        if data is None:
+            return await self.bad_form(request)
+        cfg = self._cfg_from_form(data)
+        problem = validate(cfg)
+        if problem:
+            return self._backup_response(request, 400, cfg=cfg, error=problem)
+        save_config(self.db, cfg)
+        return self.redirect("/admin/backup", _("Backup settings saved."))
+
+    async def backup_test(self, request: Request):
+        user, resp = await self.guard(request, admin=True)
+        if resp:
+            return resp
+        data = await self.form(request)
+        if data is None:
+            return await self.bad_form(request)
+        cfg = self._cfg_from_form(data)
+        try:
+            await anyio.to_thread.run_sync(self.backup_service.test, cfg)
+        except BackupError as exc:
+            return self._backup_response(request, 400, cfg=cfg, error=str(exc))
+        return self._backup_response(request, 200, cfg=cfg, ok=_("Connection to the bucket works."))
+
+    async def backup_run(self, request: Request):
+        user, resp = await self.guard(request, admin=True)
+        if resp:
+            return resp
+        if await self.form(request) is None:
+            return await self.bad_form(request)
+        try:
+            result = await anyio.to_thread.run_sync(self.backup_service.run)
+        except BackupError as exc:
+            return self._backup_response(request, 400, error=str(exc))
+        if not result["ok"]:
+            return self._backup_response(request, 400, error=result["message"])
+        return self.redirect("/admin/backup", _("Backup uploaded to the bucket."))
+
     async def backup(self, request: Request):
         """Admin-only download: ``db`` (SQLite file) or ``full`` (zip with Garmin tokens)."""
         user, resp = await self.guard(request, admin=True)
@@ -739,10 +821,7 @@ class WebApp:
             path, name, mime = Path(workdir) / "backup.zip", f"mcp-fitness-backup-{stamp}.zip", "application/zip"
 
             def build():
-                with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-                    z.write(snap, "mcp_fitness.sqlite3")
-                    for f in sorted(self.pool.base_dir.glob("*/garmin_tokens.json")):
-                        z.write(f, f"garmin/{f.parent.name}/{f.name}")
+                build_archive(self.db, self.pool.base_dir, path, True)
 
             await anyio.to_thread.run_sync(build)
         import shutil

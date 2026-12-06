@@ -6,6 +6,14 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 24,
+        "date": "2026-12-06",
+        "title": "Backup to S3",
+        "items": [
+            ("New", "New: an Administration → Backup page sends the database (and, optionally, the Garmin tokens) as a .zip to any S3-compatible bucket such as Garage, on a schedule or on demand, with a connection test, retention of the last N backups and the status of the last run. The manual downloads moved to the same page."),
+        ],
+    },
+    {
         "version": 23,
         "date": "2026-12-03",
         "title": "Strava removed",

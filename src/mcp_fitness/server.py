@@ -5,6 +5,7 @@ from __future__ import annotations
 import sys
 
 from .config import Settings, load_settings
+from .backup import BackupService
 from .db import Database
 from .downloads import DownloadStore
 from .garmin_pool import GarminPool
@@ -23,6 +24,7 @@ def create_app(settings: Settings | None = None):
     provider = FitnessOAuthProvider(db, settings.public_url)
     store = DownloadStore(settings.data_dir / "downloads")
     fastmcp = build_mcp(settings, db, pool, provider, store)
+    backup = BackupService(settings, db)
 
     def tool_catalog():
         return [
@@ -33,8 +35,8 @@ def create_app(settings: Settings | None = None):
     app = fastmcp.streamable_http_app()  # /mcp + OAuth endpoints (/authorize, /token, ...)
     app.add_middleware(UsageMiddleware, provider=provider, db=db)
     app.add_middleware(LangMiddleware)
-    app.router.routes.extend(WebApp(settings, db, pool, provider, store, tool_catalog).routes())
-    app.state.fitness = {"db": db, "pool": pool, "settings": settings, "provider": provider, "store": store}
+    app.router.routes.extend(WebApp(settings, db, pool, provider, store, tool_catalog, backup).routes())
+    app.state.fitness = {"db": db, "pool": pool, "settings": settings, "provider": provider, "store": store, "backup": backup}
     return app
 
 
@@ -47,6 +49,7 @@ def main() -> None:
         print(exc, file=sys.stderr)
         sys.exit(1)
     app = create_app(settings)
+    app.state.fitness["backup"].start_scheduler()
     print(f"MCP Fitness: {settings.public_url}  (data: {settings.data_dir})", file=sys.stderr)
     uvicorn.run(
         app,

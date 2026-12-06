@@ -2,6 +2,7 @@
 {% block title %}{{ _("Administration") }} · {{ site }}{% endblock %}
 {% block content %}
 <h1>{{ _("Administration") }}</h1>
+<p class="row"><strong>{{ _("Users") }}</strong> · <a href="/admin/backup">{{ _("Backup") }}</a></p>
 {% if error %}<div class="msg err">{{ error }}</div>{% endif %}
 {% if secret %}
 <div class="msg warn"><strong>{{ (_("Account {name} created.") if secret.kind == 'created' else _("Account {name} reset.")).format(name=secret.username) }}</strong>
@@ -53,13 +54,4 @@
   </form>
 </div>
 
-<h2 style="margin-top:28px">{{ _("Backup") }}</h2>
-<div class="card" style="max-width:720px">
-  <p class="muted small">{{ _("Data lives in the /data volume: the SQLite database (accounts, password hashes, tokens, statistics) and, per user, garmin/<id>/garmin_tokens.json. The copy is consistent even while the app is in use.") }}</p>
-  <div class="msg warn small">{{ _("These files are sensitive: the full backup gives access to every user's Garmin account. Keep it encrypted and do not share it.") }}</div>
-  <div class="row">
-    <form method="post" action="/admin/backup/db"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost">{{ _("Download the database (.sqlite3)") }}</button></form>
-    <form method="post" action="/admin/backup/full" data-confirm="{{ _("The backup contains every user's Garmin tokens. Continue?") }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button>{{ _("Full backup (.zip)") }}</button></form>
-  </div>
-</div>
 {% endblock %}
