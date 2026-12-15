@@ -154,7 +154,12 @@ def test_proxy_classifies_real_library_http_error_shape(status, hint):
         f"API Error {status} - rejected"
     )
     proxy = _GarminProxy(garmin, timeout=0)
-    with pytest.raises(GarminConnectConnectionError) as caught:
+    # garminconnect >= 0.3.5 already maps 401/429 to dedicated exceptions
+    with pytest.raises((
+        GarminConnectConnectionError,
+        GarminConnectAuthenticationError,
+        GarminConnectTooManyRequestsError,
+    )) as caught:
         proxy.connectapi("/test")
     assert hint in str(caught.value)
     assert "check your network" not in str(caught.value)
