@@ -6,6 +6,12 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 25,
+        "date": "2026-12-21",
+        "title": "Strava",
+        "items": [("New", "Connexion Strava depuis le site et modification des activités par le premier administrateur.")],
+    },
+    {
         "version": 24,
         "date": "2026-12-06",
         "title": "Backup to S3",

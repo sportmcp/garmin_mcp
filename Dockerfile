@@ -18,6 +18,7 @@ COPY pyproject.toml README.md ./
 
 # Copy the application source code (needed for editable install)
 COPY src/ ./src/
+COPY strava/src/ ./strava/src/
 
 # Install dependencies using uv
 RUN uv pip install -e .

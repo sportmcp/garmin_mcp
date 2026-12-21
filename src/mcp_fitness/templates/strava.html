@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Strava · {{ site }}{% endblock %}
+{% block content %}
+<h1>Compte Strava</h1>
+<div class="card">
+<form method="post">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+{% if desktop %}
+<p>Choisis Google dans la fenêtre Strava. Une fois ton tableau de bord affiché, termine la connexion ici.</p>
+<button name="action" value="finish">Fermer et vérifier la session</button>
+<p id="hint">Connexion au navigateur…</p>
+<div id="screen" style="width:100%;aspect-ratio:1280/820;background:#222"></div>
+<script type="module">
+import RFB from '/strava/core/rfb.js';
+const hint = document.querySelector('#hint');
+const remote = new RFB(document.querySelector('#screen'),
+    (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/strava/socket');
+remote.scaleViewport = true;
+remote.addEventListener('connect', () => hint.textContent='Navigateur distant · 10 minutes maximum');
+remote.addEventListener('disconnect', () => hint.textContent='Connexion fermée. Actualise la page pour vérifier la session.');
+</script>
+{% else %}
+<p>{{ message }}</p>
+{% if running %}
+<script>setTimeout(()=>location.reload(),1500)</script>
+{% else %}
+<p>Le navigateur distant conserve ta session sur le serveur. Utilise uniquement ton compte personnel.</p>
+<button name="action" value="login">Se connecter à Strava</button>
+<button name="action" value="verify">Vérifier la session</button>
+{% endif %}
+{% endif %}
+</form>
+</div>
+{% endblock %}

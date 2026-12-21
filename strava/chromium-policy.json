@@ -1,0 +1,9 @@
+{
+  "PasswordManagerEnabled": false,
+  "BrowserSignin": 0,
+  "SyncDisabled": true,
+  "DownloadRestrictions": 3,
+  "AllowFileSelectionDialogs": false,
+  "URLBlocklist": ["file://*", "http://localhost", "http://127.0.0.1"],
+  "ExtensionInstallBlocklist": ["*"]
+}

@@ -1,0 +1,51 @@
+import asyncio
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+from urllib.parse import parse_qs
+
+import strava_mcp as app
+
+
+class Editor(unittest.IsolatedAsyncioTestCase):
+    async def test_editor(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(
+            app, "profile", return_value=Path(tmp)
+        ), patch.object(app, "session", app.Session(idle=0.25)):
+            self.addAsyncCleanup(app.session.close)
+            state = dict(title="Old", notes="Secret", description="Public", visibility="everyone")
+            writes = []
+
+            async def route(r):
+                if r.request.method == "POST":
+                    writes.append(r.request.url)
+                    state.update({k: v[0] for k, v in parse_qs(
+                        r.request.post_data, keep_blank_values=True).items()})
+                options = "".join(
+                    f'<option value="{v}" {"selected" if state["visibility"] == v else ""}>{label}</option>'
+                    for v, label in zip(app.LABELS, ["Everyone", "Followers", "Only You"]))
+                await r.fulfill(content_type="text/html", body=f"""
+                    <form method="post">
+                    <input id="activity_name" name="title" value="{state['title']}">
+                    <textarea id="activity_private_note" name="notes">{state['notes']}</textarea>
+                    <textarea id="activity_description" name="description">{state['description']}</textarea>
+                    <select id="activity_visibility" name="visibility">{options}</select>
+                    <button>Enregistrer</button></form>""")
+
+            async with app.session.page() as p:
+                await p.context.route("**/*", route)
+                await p.context.add_cookies([dict(name="test", value="ok", url=app.BASE, expires=2000000000)])
+            self.assertEqual(await app.get_strava_activity("123"), state)
+            await app.update_strava_activity("123", title="New", notes="", visibility="only_me")
+            self.assertEqual(state, dict(title="New", notes="", description="Public", visibility="only_me"))
+            await app.update_strava_activity("123", title="New")
+            self.assertEqual(len(writes), 1)
+            await asyncio.wait_for(app.session.timer, 10)
+            self.assertIsNone(app.session.context)
+            async with app.session.page() as p:
+                self.assertEqual((await p.context.cookies(app.BASE))[0]["value"], "ok")
+                await p.context.route("**/*", lambda r: r.fulfill(status=200, body="login"))
+                with self.assertRaises(ValueError):
+                    await app.open_editor(p, "../login")
+            await app.session.close()

@@ -30,7 +30,12 @@ def test_every_registered_tool_is_classified_upstream(client):
                              "Accept": "application/json, text/event-stream"})
     from .conftest import sse_json
 
-    names = {t["name"] for t in sse_json(r)["result"]["tools"]}
+    tools = {t["name"]: t for t in sse_json(r)["result"]["tools"]}
+    assert tools["get_strava_activity"]["annotations"]["readOnlyHint"] is True
+    assert tools["update_strava_activity"]["annotations"]["destructiveHint"] is True
+    assert policy.category_of("get_strava_activity") == "read"
+    assert policy.category_of("update_strava_activity") == "modify"
+    names = set(tools) - {"get_strava_activity", "update_strava_activity"}
     assert not set(names) - ALL_ANNOTATED_TOOLS, "classify new upstream tools"
 
 

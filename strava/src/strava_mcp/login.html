@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connexion Strava</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f4ef;color:#162b27;font:16px/1.55 system-ui;display:grid;place-items:center;min-height:100vh}
+main{width:min(94%,490px);background:white;border:1px solid #dde4df;border-radius:24px;padding:clamp(22px,6vw,42px)}
+header{font:bold 13px monospace;letter-spacing:.12em;display:flex;align-items:center;gap:12px}
+h1{font-size:32px;letter-spacing:-1.3px;margin:28px 0 12px}p,small{color:#485e58}
+button,a{display:block;text-align:center;width:100%;font:600 16px system-ui;padding:14px;border-radius:12px;border:1px solid #ccd6d1;background:white;color:inherit;margin-top:10px;cursor:pointer}
+#login{background:#c93a00;border:none;color:white}button:disabled{opacity:.5;cursor:default}
+output{display:block;background:#edf4f0;padding:14px;border-radius:12px;margin:22px 0}
+code{overflow-wrap:anywhere}small{display:block;margin-top:22px}
+</style>
+<main><header><svg width="42" height="32" viewBox="0 0 42 32" aria-hidden="true"><path d="M2 28L15 6L24 21L31 10L40 28" stroke="#e84909" stroke-width="4" fill="none"/></svg>SPORT MCP</header>
+<h1>Connexion Strava</h1>
+<p id="help">Arrête le serveur MCP Strava avant de commencer. Dans la fenêtre Strava, choisis « Continuer avec Google ».</p>
+<output id="state" aria-live="polite">Chargement…</output>
+<section hidden id="remote"><p>Code temporaire Xpra <code id="pass"></code></p>
+<a target="_blank" rel="noreferrer" href="http://127.0.0.1:8766/">Ouvrir le navigateur distant ↗</a></section>
+<button id="login" disabled>Se connecter à Strava</button>
+<button id="verify" disabled>Vérifier la session</button>
+<small>Ferme la fenêtre Chromium après la connexion pour lancer la vérification. La session reste sur la machine du serveur.</small></main>
+<script>
+const el=id=>document.getElementById(id);
+if(location.hash)sessionStorage.keyToken=location.hash.slice(1);
+history.replaceState(null,'','/');
+const labels={idle:'Session non vérifiée',starting:'Démarrage…',login:'Connexion en cours · 10 minutes maximum',checking:'Vérification…',connected:'Session vérifiée. Tu peux démarrer le MCP.',unknown:'Connexion non confirmée. Vérifie ton compte Strava.',error:'Échec. Vérifie que le MCP est arrêté et que Chromium est disponible.',expired:'Délai écoulé. Relance la connexion.'};
+let timer;
+async function call(path){
+ clearTimeout(timer);
+ el('login').disabled=el('verify').disabled=true;
+ try{
+ const r=await fetch('/'+path,{method:'POST',headers:{Authorization:'Bearer '+sessionStorage.keyToken}});
+ if(r.status===409)return call('status');
+ if(!r.ok)throw Error();
+ const data=await r.json();
+ el('state').textContent=labels[data.state];
+ el('pass').textContent=data.password||'';
+ el('remote').hidden=!data.password;
+ if(data.remote)el('help').textContent='Arrête le MCP Strava. Lance la connexion puis ouvre le navigateur distant avec le code Xpra. Choisis Google sur Strava.';
+ if(['starting','login','checking'].includes(data.state))timer=setTimeout(()=>call('status'),1200);
+ else el('login').disabled=el('verify').disabled=false;
+ }catch{el('remote').hidden=true;el('state').textContent='Rouvre le lien privé affiché par strava-web.'}
+}
+for(const name of ['login','verify'])el(name).onclick=()=>call(name);
+call('status');
+</script></html>

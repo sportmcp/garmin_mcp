@@ -6,6 +6,9 @@ services:
       context: .
       dockerfile: Dockerfile.web
     restart: unless-stopped
+    security_opt:
+      - seccomp=./strava/seccomp_profile.json
+    shm_size: 256mb
     environment:
       # Public HTTPS address users and Claude reach the service at (no trailing slash).
       - MCP_FITNESS_PUBLIC_URL=${MCP_FITNESS_PUBLIC_URL:?set MCP_FITNESS_PUBLIC_URL}

@@ -19,6 +19,8 @@ dependencies = [
     # Web front-end (mcp_fitness)
     "jinja2>=3.1",
     "uvicorn>=0.30",
+    "playwright>=1.50,<2",
+    "websockets>=14",
     "boto3>=1.44.19",
 ]
 
@@ -28,7 +30,7 @@ garmin-mcp-auth = "garmin_mcp.auth_cli:main"
 mcp-fitness = "mcp_fitness.server:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/garmin_mcp", "src/mcp_fitness"]
+packages = ["src/garmin_mcp", "src/mcp_fitness", "strava/src/strava_mcp"]
 
 [tool.uv]
 dev-dependencies = [

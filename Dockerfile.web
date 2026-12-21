@@ -2,8 +2,6 @@
 # Build with:  docker build -f Dockerfile.web -t mcp-fitness .
 FROM python:3.15-slim
 
-RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
-
 WORKDIR /app
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 
@@ -13,16 +11,23 @@ ENV PYTHONUNBUFFERED=1 \
     PATH="/app/.venv/bin:$PATH" \
     MCP_FITNESS_DATA_DIR=/data \
     MCP_FITNESS_HOST=0.0.0.0 \
-    MCP_FITNESS_PORT=8000
+    MCP_FITNESS_PORT=8000 \
+    STRAVA_PROFILE=/data/strava \
+    STRAVA_CHROMIUM=/usr/bin/chromium
 
-# Locked dependencies first (better layer caching), then the sources.
+RUN apt-get update && apt-get upgrade -y \
+    && apt-get install -y --no-install-recommends \
+        chromium xvfb xauth x11vnc novnc fonts-liberation \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --create-home --uid 10001 app \
+    && mkdir -p /data && chown app:app /data
+
 COPY pyproject.toml uv.lock README.md ./
 COPY src/ ./src/
-RUN uv sync --frozen --no-dev --no-editable
+COPY strava/src/ ./strava/src/
+COPY strava/chromium-policy.json /etc/chromium/policies/managed/strava.json
+RUN uv sync --no-cache --frozen --no-dev --no-editable
 
-# Run unprivileged; /data holds the database and every user's Garmin tokens.
-RUN useradd --system --create-home --uid 10001 app \
-    && mkdir -p /data && chown app:app /data
 USER app
 VOLUME ["/data"]
 EXPOSE 8000

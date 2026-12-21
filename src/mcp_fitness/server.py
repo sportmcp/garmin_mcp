@@ -35,7 +35,10 @@ def create_app(settings: Settings | None = None):
     app = fastmcp.streamable_http_app()  # /mcp + OAuth endpoints (/authorize, /token, ...)
     app.add_middleware(UsageMiddleware, provider=provider, db=db)
     app.add_middleware(LangMiddleware)
-    app.router.routes.extend(WebApp(settings, db, pool, provider, store, tool_catalog, backup).routes())
+    web = WebApp(settings, db, pool, provider, store, tool_catalog, backup)
+    app.router.routes.extend(web.routes())
+    from .strava import install
+    install(app, web)
     app.state.fitness = {"db": db, "pool": pool, "settings": settings, "provider": provider, "store": store, "backup": backup}
     return app
 
