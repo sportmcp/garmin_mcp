@@ -6,6 +6,12 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 31,
+        "date": "2026-12-22",
+        "title": "Enregistrement Strava",
+        "items": [("Fix", "Ciblage du bouton de sauvegarde de l’activité et attente du menu de visibilité.")],
+    },
+    {
         "version": 30,
         "date": "2026-12-22",
         "title": "Visibilité Strava",

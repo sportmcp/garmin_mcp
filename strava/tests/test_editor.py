@@ -31,7 +31,8 @@ class Editor(unittest.IsolatedAsyncioTestCase):
                     <textarea id="activity_private_note" name="notes">{state['notes']}</textarea>
                     <textarea id="activity_description" name="description">{state['description']}</textarea>
                     <select id="activity_visibility" name="visibility">{options}</select>
-                    <button>Enregistrer</button></form>""")
+                    <button class="btn btn-primary save btn-save-activity">Save</button></form>
+                    <button type="button">Save</button>""")
 
             async with app.session.page() as p:
                 await p.context.route("**/*", route)
@@ -118,6 +119,11 @@ Deuxième ligne</textarea>""")
                           input {display:none}
                           [aria-expanded=false] li:not(:has(:checked)) {visibility:hidden}
                         </style>""")
+                    await page.evaluate("""() => {
+                        const menu = document.querySelector('[aria-expanded]');
+                        menu.remove();
+                        setTimeout(() => document.body.append(menu), 200);
+                    }""")
                     self.assertEqual(await app.visibility_control(page), "only_me")
                     self.assertEqual(await page.locator('[aria-expanded=false]').count(), 1)
                     for key in ("followers", "everyone", "only_me"):

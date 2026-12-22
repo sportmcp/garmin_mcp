@@ -167,8 +167,16 @@ VISIBILITY_VALUES = {"everyone": "everyone", "followers": "followers_only", "onl
 
 async def visibility_control(page, target=None):
     radios = page.locator('input[type="radio"][name="activity[visibility]"]')
+    # The privacy component can mount after the title becomes visible.
+    control = field(page, "visibility")
+    if not await radios.count() and not await control.count():
+        try:
+            await radios.or_(control).first.wait_for(state="attached", timeout=1800)
+        except BrowserTimeout:
+            pass  # Older forms use labelled radios without the Strava name.
     if await radios.count():
         checked = page.locator('input[type="radio"][name="activity[visibility]"]:checked')
+        await checked.first.wait_for(state="attached", timeout=1500)
         if await checked.count() != 1:
             raise RuntimeError("Missing or ambiguous visibility selection")
         current = await checked.input_value()
@@ -193,7 +201,6 @@ async def visibility_control(page, target=None):
             current = await checked.input_value()
         return next(key for key, value in VISIBILITY_VALUES.items() if value == current)
 
-    control = field(page, "visibility")
     if await control.count():
         options = await visibility_options(control)
         if target is not None:
@@ -290,8 +297,10 @@ async def update_strava_activity(
             return {"status": "unchanged", "activity_id": activity_id}
         if await read(page, changes) != changes:
             raise RuntimeError("Form validation failed before saving")
-        save = page.get_by_role("button", name=re.compile(
-            r"^(Save( changes| activity)?|Enregistrer( les modifications| l’activité)?|Sauvegarder)$", re.I))
+        save = page.locator("button.btn-save-activity")
+        if not await save.count():
+            save = page.get_by_role("button", name=re.compile(
+                r"^(Save( changes| activity)?|Enregistrer( les modifications| l’activité)?|Sauvegarder)$", re.I))
         await save.wait_for(state="visible")
         try:
             await save.click()
