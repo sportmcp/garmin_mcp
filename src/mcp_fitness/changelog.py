@@ -6,6 +6,12 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 30,
+        "date": "2026-12-22",
+        "title": "Visibilité Strava",
+        "items": [("Fix", "Lecture et sélection de la visibilité des activités dans le menu déroulant Strava.")],
+    },
+    {
         "version": 29,
         "date": "2026-12-22",
         "title": "Description Strava",

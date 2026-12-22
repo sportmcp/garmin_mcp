@@ -161,7 +161,38 @@ def field(page, key):
     return page.locator(selector).or_(semantic.and_(page.locator(tag)))
 
 
+# Strava keeps all three radios in the DOM when the menu is collapsed.
+VISIBILITY_VALUES = {"everyone": "everyone", "followers": "followers_only", "only_me": "only_me"}
+
+
 async def visibility_control(page, target=None):
+    radios = page.locator('input[type="radio"][name="activity[visibility]"]')
+    if await radios.count():
+        checked = page.locator('input[type="radio"][name="activity[visibility]"]:checked')
+        if await checked.count() != 1:
+            raise RuntimeError("Missing or ambiguous visibility selection")
+        current = await checked.input_value()
+        if current not in VISIBILITY_VALUES.values():
+            raise RuntimeError("Unknown visibility selection")
+        if target is not None and current != VISIBILITY_VALUES[target]:
+            value = VISIBILITY_VALUES[target]
+            option = page.locator(f'input[type="radio"][name="activity[visibility]"][value="{value}"]')
+            if await option.count() != 1 or await option.is_disabled():
+                raise RuntimeError("Visibility unavailable")
+            toggle = page.locator('[aria-controls="lv-activity[visibility]"][aria-expanded="false"]')
+            if await toggle.count():
+                await toggle.click()
+            # The actual input may be visually hidden by Strava's custom styling.
+            label = option.locator("xpath=ancestor::label[1]")
+            if await label.count():
+                await label.click()
+            else:
+                await option.check()
+            if not await option.is_checked():
+                raise RuntimeError("Visibility change not confirmed")
+            current = await checked.input_value()
+        return next(key for key, value in VISIBILITY_VALUES.items() if value == current)
+
     control = field(page, "visibility")
     if await control.count():
         options = await visibility_options(control)

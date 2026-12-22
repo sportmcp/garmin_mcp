@@ -93,3 +93,35 @@ Deuxième ligne</textarea>""")
                                      {"description": "Nouveau texte", "notes": "Privé"})
             finally:
                 await browser.close()
+
+    async def test_collapsed_visibility_radios(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(
+            app, "profile", return_value=Path(tmp)
+        ):
+            browser = app.Session()
+            try:
+                async with browser.page() as page:
+                    await page.set_content("""
+                        <div aria-expanded="false" aria-controls="lv-activity[visibility]"
+                             onclick="this.setAttribute('aria-expanded','true')">
+                          Who can see
+                          <ul id="lv-activity[visibility]">
+                            <li><label><input type="radio" name="activity[visibility]"
+                              value="everyone">Everyone <span>Details</span></label></li>
+                            <li><label><input type="radio" name="activity[visibility]"
+                              value="followers_only">Followers <span>Details</span></label></li>
+                            <li><label><input type="radio" name="activity[visibility]"
+                              value="only_me" checked>Only You</label></li>
+                          </ul>
+                        </div>
+                        <style>
+                          input {display:none}
+                          [aria-expanded=false] li:not(:has(:checked)) {visibility:hidden}
+                        </style>""")
+                    self.assertEqual(await app.visibility_control(page), "only_me")
+                    self.assertEqual(await page.locator('[aria-expanded=false]').count(), 1)
+                    for key in ("followers", "everyone", "only_me"):
+                        self.assertEqual(await app.visibility_control(page, key), key)
+                        self.assertEqual(await app.visibility_control(page), key)
+            finally:
+                await browser.close()
