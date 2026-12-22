@@ -28,7 +28,8 @@ FIELDS = {
               'textarea[name="privateNotes"], textarea[name="private_notes"]',
               "Private notes?|Notes? privées?"),
     "description": ('textarea[name="activity[description]"], textarea#activity_description, '
-                    'textarea#description, textarea[name="description"], textarea#activity-description',
+                    'textarea#description, textarea[name="description"], textarea#activity-description, '
+                    'textarea[class*="ActivityDescriptionEdit--mentions__input--"]',
                     "Description|Activity description|Description de l[’']activité"),
     "visibility": ('select[name="activity[visibility]"], select#activity_visibility, '
                    'select#visibility, select[name="visibility"], select#activity-visibility',

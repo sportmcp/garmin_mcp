@@ -72,3 +72,24 @@ class Editor(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(await app.read(p, ["notes"]), {"notes": ""})
             finally:
                 await app.session.close()
+
+    async def test_mentions_description_ignores_highlighter_and_private_notes(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(
+            app, "profile", return_value=Path(tmp)
+        ):
+            browser = app.Session()
+            try:
+                async with browser.page() as page:
+                    await page.set_content("""<textarea id="private_note">Privé</textarea>
+                        <div class="ActivityDescriptionEdit--mentions__highlighter--abc">
+                            <span style="visibility:hidden">Ancien texte</span>
+                        </div>
+                        <textarea class="ActivityDescriptionEdit--mentions__input--xyz">🚀 Sortie
+Deuxième ligne</textarea>""")
+                    self.assertEqual(await app.read(page, ["description"]),
+                                     {"description": "🚀 Sortie\nDeuxième ligne"})
+                    await app.field(page, "description").fill("Nouveau texte")
+                    self.assertEqual(await app.read(page, ["description", "notes"]),
+                                     {"description": "Nouveau texte", "notes": "Privé"})
+            finally:
+                await browser.close()

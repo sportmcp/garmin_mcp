@@ -6,6 +6,12 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 29,
+        "date": "2026-12-22",
+        "title": "Description Strava",
+        "items": [("Fix", "Détection du champ de description qui prend en charge les mentions.")],
+    },
+    {
         "version": 28,
         "date": "2026-12-22",
         "title": "Lecture des activités Strava",
