@@ -16,6 +16,8 @@ from starlette.staticfiles import StaticFiles
 from strava_mcp import get_strava_activity, update_strava_activity
 
 from .security import token_digest
+from . import policy
+from .strava_match import garmin_sources, match
 from .web import SESSION_COOKIE
 
 
@@ -40,8 +42,11 @@ async def request_worker(action, args=None, ticket=None):
                 raise RuntimeError("Le navigateur Strava est occupé.") from None
             if exc.response.status_code == 403:
                 raise RuntimeError("Accès refusé par le service Strava. Vérifie le jeton et la session.") from None
-            if action == "get_strava_activity":
+            if action in ("get_strava_activity", "training"):
                 messages = {
+                    "training_timeout": "Le journal Strava ne répond pas.",
+                    "training_format": "Format du journal Strava non reconnu.",
+                    "training_unavailable": "Journal Strava inaccessible.",
                     "login_required": "Reconnecte ton compte depuis l’onglet Strava.",
                     "activity_unavailable": "Activité inaccessible en modification pour ce compte.",
                     "navigation_timeout": "Délai dépassé pendant le chargement de Strava.",
@@ -63,7 +68,41 @@ def owner(user):
     return bool(user and user["id"] == 1 and user["is_admin"] and not user["must_change_password"])
 
 
-def register(mcp, db, current_user_id):
+def register(mcp, db, current_user_id, client):
+    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True))
+    async def find_strava_activity(garmin_activity_id: int | None = None, date: str | None = None) -> dict:
+        """Find recent Strava activities matching Garmin. Use a Garmin ID, a local YYYY-MM-DD
+        date, or neither for the latest activity. Multisport returns each non-transition FIT
+        session. Only use matched IDs. Ask for clarification on review or multiple relevant legs.
+        Read the existing Strava description before editing and preserve existing reports.
+        """
+        uid = current_user_id()
+        if uid != 1 or not owner(db.get_user(uid)):
+            raise PermissionError("Strava is reserved for the original administrator")
+        cats, tools = db.permissions_for(uid)
+
+        def require(name):
+            if not policy.is_allowed(name, cats, tools):
+                raise PermissionError(f"Permission required: {name}")
+
+        require("get_strava_activity")
+        sources = await asyncio.to_thread(garmin_sources, client, garmin_activity_id, date, require)
+        if not sources:
+            return {"activities": [], "pages_checked": 0}
+        day = sources[0]["legs"][0]["local"][:10]
+        log = await request_worker("training", {"date": day})
+        by_id = {}
+        for source in sources:
+            for leg in source["legs"]:
+                leg.update(match(leg, log["activities"]))
+                if leg["strava_id"]:
+                    by_id.setdefault(leg["strava_id"], []).append(leg)
+        for group in by_id.values():
+            if len(group) > 1:
+                for leg in group:
+                    leg.update(status="review", strava_id=None)
+        return {"activities": sources, "pages_checked": log["pages_checked"]}
+
     def restricted(fn):
         @functools.wraps(fn)
         async def call(**kwargs):

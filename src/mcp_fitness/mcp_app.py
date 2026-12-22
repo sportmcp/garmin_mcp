@@ -120,6 +120,6 @@ def build_mcp(settings, db, pool: GarminPool, provider: FitnessOAuthProvider, st
 
         register_file_tools(fastmcp, client, store, settings.public_url)
     from .strava import register
-    register(fastmcp, db, current_user_id)
+    register(fastmcp, db, current_user_id, client)
     policy.install(fastmcp, db, settings.public_url, current_user_id)
     return fastmcp

@@ -131,3 +131,25 @@ Deuxième ligne</textarea>""")
                         self.assertEqual(await app.visibility_control(page), key)
             finally:
                 await browser.close()
+
+    async def test_training_log(self):
+        from strava_mcp import training
+        with tempfile.TemporaryDirectory() as tmp, patch.object(
+            app, "profile", return_value=Path(tmp)
+        ), patch.object(training, "session", app.Session()):
+            try:
+                async def route(r):
+                    if r.request.url.endswith("training"):
+                        await r.fulfill(content_type="text/html", body="""<script>
+                            fetch('/athlete/training_activities?page=1')</script>""")
+                    else:
+                        await r.fulfill(json={"models": [
+                            dict(id=19, name="Test", type="AlpineSki", start_date="2026-01-03T07:30:00Z",
+                                 distance_raw=25000, elapsed_time_raw=10000, private_note="not exported")]})
+                async with training.session.page() as p:
+                    await p.context.route("**/*", route)
+                result = await training.recent_activities("2026-01-03")
+                self.assertEqual(result["activities"][0]["id"], "19")
+                self.assertNotIn("private_note", str(result))
+            finally:
+                await training.session.close()

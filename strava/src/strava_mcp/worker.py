@@ -18,6 +18,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from . import EditorError, Visibility, get_strava_activity, profile, session, update_strava_activity
 from .web import verify
+from .training import recent_activities
 
 
 class Changes(BaseModel):
@@ -120,6 +121,13 @@ class Browser:
             self.state = "starting"
             self.task = asyncio.create_task(self.run(action == "login"))
             return JSONResponse({"ticket": self.ticket})
+        if action == "training":
+            try:
+                return JSONResponse(await recent_activities((await request.json())["date"]))
+            except EditorError as exc:
+                return JSONResponse({"error": str(exc)}, status_code=502)
+            except (KeyError, ValueError, TypeError):
+                return Response(status_code=400)
         if action not in ("get_strava_activity", "update_strava_activity"):
             return Response(status_code=404)
         try:

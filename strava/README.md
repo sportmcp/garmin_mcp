@@ -122,3 +122,26 @@ Closing the client tab alone leaves a 10-minute login deadline. Keep both
 ports private, use a trusted single-user server and never share the URL or code.
 Remote mode requires Xpra support for per-bind file authentication and has
 not been tested against a live deployment.
+
+## Find a Strava activity from Garmin in MCP Fitness
+
+Refresh the MCP client's tool list after both services deploy. The read-only
+tool `find_strava_activity` supports three forms:
+
+- `{}` uses the latest Garmin activity.
+- `{"date":"2026-01-03"}` uses that local calendar day.
+- `{"garmin_activity_id":123456789}` targets a Garmin activity directly.
+
+Multisport comparisons use original FIT session indices, skipping transitions.
+The browser reads up to six recent pages of the signed-in athlete's training
+log. A missing result may mean the activity is outside that window. The
+matcher compares sport, start time, distance and duration. Times must agree
+within 10 seconds for a match, with at least one corroborating metric and no
+conflicting metric. A candidate within two minutes may be returned for review.
+
+Use only a unique matched Strava ID for the requested sport and leg. If the
+result is ambiguous, ask which leg or candidate to use. Check get_strava_activity
+before updating. Keep private notes separate from public text. Preserve existing
+reports by prepending the new paragraph and a blank line to the complete current
+description. If description is unavailable, do not overwrite it. Confirm the
+saved values with a read and never repeat an uncertain write automatically.

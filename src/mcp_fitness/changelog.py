@@ -6,6 +6,12 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 32,
+        "date": "2026-12-22",
+        "title": "Recherche Garmin et Strava",
+        "items": [("New", "Recherche par date, dernière activité ou identifiant Garmin, avec analyse des étapes multisports.")],
+    },
+    {
         "version": 31,
         "date": "2026-12-22",
         "title": "Enregistrement Strava",

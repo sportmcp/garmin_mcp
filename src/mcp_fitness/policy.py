@@ -22,7 +22,7 @@ DEFAULTS = {"read": True, "write": True, "modify": True, "delete": False}
 
 # Upstream flags downloads / reload as non read-only (they touch a file or the
 # local cache) but they never change the Garmin account.
-_READ_OVERRIDES = {"get_strava_activity", "download_activity_file", "download_course_gpx", "download_workout", "request_reload"}
+_READ_OVERRIDES = {"find_strava_activity", "get_strava_activity", "download_activity_file", "download_course_gpx", "download_workout", "request_reload"}
 _DELETE_PREFIXES = ("delete_", "unschedule_")
 
 

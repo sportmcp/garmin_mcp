@@ -35,7 +35,9 @@ def test_every_registered_tool_is_classified_upstream(client):
     assert tools["update_strava_activity"]["annotations"]["destructiveHint"] is True
     assert policy.category_of("get_strava_activity") == "read"
     assert policy.category_of("update_strava_activity") == "modify"
-    names = set(tools) - {"get_strava_activity", "update_strava_activity"}
+    assert tools["find_strava_activity"]["annotations"]["readOnlyHint"] is True
+    assert policy.category_of("find_strava_activity") == "read"
+    names = set(tools) - {"find_strava_activity", "get_strava_activity", "update_strava_activity"}
     assert not set(names) - ALL_ANNOTATED_TOOLS, "classify new upstream tools"
 
 
