@@ -6,6 +6,12 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 26,
+        "date": "2026-12-22",
+        "title": "Strava · Docker",
+        "items": [("Fix", "Retrait de la dépendance libnode115 de l’image web en conservant le client noVNC.")],
+    },
+    {
         "version": 25,
         "date": "2026-12-21",
         "title": "Strava",
