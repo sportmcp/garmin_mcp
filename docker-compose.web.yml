@@ -6,10 +6,9 @@ services:
       context: .
       dockerfile: Dockerfile.web
     restart: unless-stopped
-    security_opt:
-      - seccomp=./strava/seccomp_profile.json
-    shm_size: 256mb
     environment:
+      - STRAVA_SERVICE_URL=http://strava-browser:8090
+      - STRAVA_SERVICE_TOKEN=${STRAVA_SERVICE_TOKEN:?set STRAVA_SERVICE_TOKEN}
       # Public HTTPS address users and Claude reach the service at (no trailing slash).
       - MCP_FITNESS_PUBLIC_URL=${MCP_FITNESS_PUBLIC_URL:?set MCP_FITNESS_PUBLIC_URL}
       # Optional: restrict the exposed tools, see "Tool filtering" in the README.
@@ -22,5 +21,20 @@ services:
     # ports:
     #   - "8000:8000"
 
+  strava-browser:
+    build:
+      context: .
+      dockerfile: Dockerfile.strava
+    restart: unless-stopped
+    shm_size: 256mb
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - STRAVA_SERVICE_TOKEN=${STRAVA_SERVICE_TOKEN:?set STRAVA_SERVICE_TOKEN}
+    volumes:
+      - strava-profile:/profile
+
 volumes:
+  strava-profile:
   mcp-fitness-data:

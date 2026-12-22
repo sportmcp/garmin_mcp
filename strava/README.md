@@ -2,23 +2,43 @@
 
 ## Coolify / MCP Fitness
 
-Use the web branch's docker-compose.web.yml build with one replica, an HTTPS
-MCP_FITNESS_PUBLIC_URL, WebSocket forwarding on the existing domain and the
-persistent /data volume. Use the Strava tab at /strava as the original
-administrator (user ID 1). Select Google in the remote Strava window, complete
-sign-in, then select **Fermer et vérifier la session**. No separate web
-command, Xpra, SSH or extra public port is needed in this deployment.
-Only use the remote desktop on a server you trust. It runs with the application
-user's privileges. Protect the admin account and the entire /data volume,
-including /data/strava which may retain Google and Strava sessions. The profile
-is excluded from Garmin/database exports. Stop the service before removing
-this directory to forget the profile. Revoke sessions at each provider too.
+### Coolify with the Dockerfile build pack
 
-The compose file uses the [Playwright seccomp profile](https://github.com/microsoft/playwright/blob/main/utils/docker/seccomp_profile.json)
-to support Chromium's sandbox. The host must support unprivileged user
-namespaces. Dockerfile-only deployments need to set the same security option
-at runtime. Use the existing /mcp endpoint and permissions for both tools.
-Check on a test activity before editing any other activity.
+Keep the existing MCP Fitness application, HTTPS domain, database and /data
+mount. Use one replica of each service. Both use the same Git branch.
+
+1. Generate a dedicated secret locally with `openssl rand -hex 32`. Set it as
+   **STRAVA_SERVICE_TOKEN** on both applications at runtime only. Never reuse
+   the MCP bearer token, store this secret in Git or forward it to a browser.
+2. Create a separate private Coolify application from **Dockerfile.strava**
+   in the repository root. Clear any generated public domain. Use internal
+   port 8090, no host port mapping, and a new persistent volume at **/profile**
+   writable by UID 10002. Do not mount /data, host directories or docker.sock.
+   Use custom Docker options `--shm-size=256m --cap-drop=ALL --security-opt=no-new-privileges:true`.
+   Give it a stable internal network alias such as **strava-browser**.
+3. Put both applications on the same trusted private Docker network. On the
+   existing **Dockerfile.web** application set **STRAVA_SERVICE_URL** to
+   `http://strava-browser:8090` using the actual private DNS name. Deploy the
+   browser first, then redeploy the web app. Only the web app needs a public
+   domain. The private link carries activity data and screen contents. Keep
+   it on a trusted host network. Never publish port 8090.
+4. Sign in again in **Strava** at /strava as the original administrator
+   (ID 1). Complete Google sign-in then click **Fermer et vérifier la session**.
+   Old /data/strava sessions are not imported. Keep the old profile private.
+   The new profile can retain Google and Strava sessions, so protect the
+   volume and revoke sessions with the providers when decommissioning.
+
+For Compose, set MCP_FITNESS_PUBLIC_URL and STRAVA_SERVICE_TOKEN and deploy
+docker-compose.web.yml. It provisions the profile and service DNS automatically.
+Do not switch an existing Dockerfile deployment to Compose without migrating
+its data volume. Test the web health endpoint and the Strava tab after updates.
+
+Chromium runs without its internal sandbox only inside the dedicated browser
+service. Treat that container as sensitive. Compromise could expose the whole
+Strava profile. Use Docker isolation, default seccomp and no privileged mode.
+The interactive desktop stops after ten minutes at most. Headless Chromium
+closes after ten minutes without calls. The web service stays available if
+the browser is stopped or unconfigured.
 
 ## Standalone mode
 

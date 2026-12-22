@@ -1,0 +1,22 @@
+FROM python:3.15-slim
+WORKDIR /app
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 UV_LINK_MODE=copy \
+    PATH="/app/.venv/bin:$PATH" STRAVA_CHROMIUM=/usr/bin/chromium \
+    STRAVA_PROFILE=/profile/chromium
+COPY strava/pyproject.toml strava/uv.lock ./
+COPY strava/src/ ./src/
+COPY strava/chromium-policy.json /etc/chromium/policies/managed/strava.json
+RUN apt-get update && apt-get upgrade -y \
+    && apt-get install -y --no-install-recommends chromium xvfb xauth x11vnc fonts-liberation tini \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libbrotli1)" ge '1.1.0-2+deb13u1' \
+    && ! dpkg-query -W libnode115 \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --create-home --uid 10002 browser \
+    && mkdir /profile && chown browser:browser /profile \
+    && uv sync --no-cache --frozen --no-dev --no-editable
+USER browser
+VOLUME ["/profile"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s CMD python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8090/healthz',timeout=4)"
+ENTRYPOINT ["/usr/bin/tini","--"]
+CMD ["python","-m","strava_mcp.worker"]

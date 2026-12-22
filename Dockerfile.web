@@ -11,16 +11,13 @@ ENV PYTHONUNBUFFERED=1 \
     PATH="/app/.venv/bin:$PATH" \
     MCP_FITNESS_DATA_DIR=/data \
     MCP_FITNESS_HOST=0.0.0.0 \
-    MCP_FITNESS_PORT=8000 \
-    STRAVA_PROFILE=/data/strava \
-    STRAVA_CHROMIUM=/usr/bin/chromium
+    MCP_FITNESS_PORT=8000
 
 # CVE-2026-111497: Debian 13 backported the Brotli fix in 1.1.0-2+deb13u1.
 # The web app serves noVNC modules itself. Installing Debian's full novnc
 # package would also install an unused Node.js server runtime and websockify.
 RUN apt-get update && apt-get upgrade -y \
-    && apt-get install -y --no-install-recommends \
-        chromium xvfb xauth x11vnc fonts-liberation \
+    && apt-get install -y --no-install-recommends libbrotli1 \
     && (cd /tmp && apt-get download novnc && dpkg-deb -x novnc_*.deb /tmp/novnc-assets) \
     && mkdir -p /usr/share/novnc /usr/share/doc/novnc \
     && cp -r /tmp/novnc-assets/usr/share/novnc/core /tmp/novnc-assets/usr/share/novnc/vendor /usr/share/novnc/ \
@@ -36,7 +33,6 @@ RUN apt-get update && apt-get upgrade -y \
 COPY pyproject.toml uv.lock README.md ./
 COPY src/ ./src/
 COPY strava/src/ ./strava/src/
-COPY strava/chromium-policy.json /etc/chromium/policies/managed/strava.json
 RUN uv sync --no-cache --frozen --no-dev --no-editable
 
 USER app

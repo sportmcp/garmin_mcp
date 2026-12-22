@@ -26,8 +26,8 @@ HEADERS = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
            "connect-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"}
 
 
-async def verify():
-    browser = Session()
+async def verify(*, sandbox=True):
+    browser = Session(sandbox=sandbox)
     try:
         async with browser.page() as page:
             response = await page.goto(BASE + "/settings/profile", wait_until="domcontentloaded")

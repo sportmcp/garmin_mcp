@@ -2,7 +2,7 @@
 name = "strava-browser-mcp"
 version = "0.1.0"
 requires-python = ">=3.10"
-dependencies = ["mcp>=1.28.1,<2", "playwright>=1.50,<2", "starlette>=0.40", "uvicorn>=0.30"]
+dependencies = ["mcp>=1.28.1,<2", "playwright>=1.50,<2", "starlette>=0.40", "uvicorn>=0.30", "websockets>=15"]
 
 [project.scripts]
 strava-mcp = "strava_mcp:main"

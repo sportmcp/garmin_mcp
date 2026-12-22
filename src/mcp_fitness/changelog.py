@@ -6,6 +6,12 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 27,
+        "date": "2026-12-22",
+        "title": "Isolation de Strava",
+        "items": [("New", "Chromium fonctionne dans un conteneur dédié, avec un profil séparé des données Garmin.")],
+    },
+    {
         "version": 26,
         "date": "2026-12-22",
         "title": "Strava · Docker",

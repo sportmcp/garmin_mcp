@@ -46,7 +46,8 @@ def login():
 
 
 class Session:
-    def __init__(self, idle=600):
+    def __init__(self, idle=600, *, sandbox=True):
+        self.sandbox = sandbox
         self.idle = idle
         self.lock = asyncio.Lock()
         self.timer = self.context = self.driver = None
@@ -86,7 +87,7 @@ class Session:
                     self.context = await self.driver.chromium.launch_persistent_context(
                         profile(), headless=True, channel="chromium",
                         executable_path=os.getenv("STRAVA_CHROMIUM"),
-                        chromium_sandbox=True,
+                        chromium_sandbox=self.sandbox,
                     )
                     self.context.set_default_timeout(12000)
                 page = await self.context.new_page()

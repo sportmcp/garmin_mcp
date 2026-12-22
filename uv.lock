@@ -314,6 +314,7 @@ dependencies = [
     { name = "boto3" },
     { name = "fitparse" },
     { name = "garminconnect" },
+    { name = "httpx" },
     { name = "jinja2" },
     { name = "mcp" },
     { name = "playwright" },
@@ -336,13 +337,14 @@ requires-dist = [
     { name = "boto3", specifier = ">=1.44.19" },
     { name = "fitparse", specifier = ">=1.2.0" },
     { name = "garminconnect", specifier = "==0.3.5" },
+    { name = "httpx", specifier = ">=0.27" },
     { name = "jinja2", specifier = ">=3.1" },
     { name = "mcp", specifier = ">=1.30.0,<2" },
     { name = "playwright", specifier = ">=1.50,<2" },
     { name = "python-dotenv", specifier = "==1.2.2" },
     { name = "requests", specifier = "==2.33.0" },
     { name = "uvicorn", specifier = ">=0.30" },
-    { name = "websockets", specifier = ">=14" },
+    { name = "websockets", specifier = ">=15" },
 ]
 
 [package.metadata.requires-dev]
