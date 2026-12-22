@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from mcp.types import ToolAnnotations
+from starlette.websockets import WebSocketDisconnect
 from starlette.responses import Response
 from starlette.routing import Mount, Route, WebSocketRoute
 from starlette.staticfiles import StaticFiles
@@ -39,6 +40,19 @@ async def request_worker(action, args=None, ticket=None):
                 raise RuntimeError("Le navigateur Strava est occupé.") from None
             if exc.response.status_code == 403:
                 raise RuntimeError("Accès refusé par le service Strava. Vérifie le jeton et la session.") from None
+            if action == "get_strava_activity":
+                messages = {
+                    "login_required": "Reconnecte ton compte depuis l’onglet Strava.",
+                    "activity_unavailable": "Activité inaccessible en modification pour ce compte.",
+                    "navigation_timeout": "Délai dépassé pendant le chargement de Strava.",
+                    "navigation_failed": "Impossible de charger la page Strava.",
+                    "title_unavailable": "Champ du titre introuvable ou ambigu dans le formulaire Strava.",
+                }
+                try:
+                    code = response.json().get("error")
+                except (ValueError, AttributeError):
+                    code = None
+                raise RuntimeError(messages.get(code, "Échec de la lecture Strava.")) from None
             raise RuntimeError("Opération non confirmée. Vérifie Strava avant de réessayer.") from None
         except httpx.HTTPError:
             raise RuntimeError("Service Strava inaccessible. Vérifie le réseau privé et l’état de l’activité.") from None
@@ -174,7 +188,7 @@ class Desktop:
                 for task in tasks:
                     task.cancel()
                 await asyncio.gather(*tasks, return_exceptions=True)
-                with suppress(RuntimeError, OSError):
+                with suppress(RuntimeError, OSError, WebSocketDisconnect):
                     await ws.close()
 
 

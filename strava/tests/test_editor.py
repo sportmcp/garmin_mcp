@@ -49,3 +49,26 @@ class Editor(unittest.IsolatedAsyncioTestCase):
                 with self.assertRaises(ValueError):
                     await app.open_editor(p, "../login")
             await app.session.close()
+
+    async def test_optional_private_notes_and_french_form(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(
+            app, "profile", return_value=Path(tmp)
+        ), patch.object(app, "session", app.Session()):
+            try:
+                async with app.session.page() as p:
+                    async def route(r):
+                        await r.fulfill(content_type="text/html; charset=utf-8", body="""
+                            <input id="name" value="Sortie">
+                            <textarea name="description">En groupe</textarea>
+                            <select name="visibility"><option value="1">Abonnés</option></select>
+                        """)
+                    await p.context.route("**/*", route)
+                result = await app.get_strava_activity("21419712572")
+                self.assertEqual(result, dict(title="Sortie", notes=None, description="En groupe",
+                                              visibility="followers", unavailable_fields=["notes"]))
+                async with app.session.page() as p:
+                    await p.set_content("""<textarea placeholder="Notes privées"></textarea>
+                        <textarea id="description">Public</textarea>""")
+                    self.assertEqual(await app.read(p, ["notes"]), {"notes": ""})
+            finally:
+                await app.session.close()

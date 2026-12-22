@@ -14,7 +14,9 @@ from starlette.applications import Starlette
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route, WebSocketRoute
 
-from . import Visibility, get_strava_activity, profile, session, update_strava_activity
+from starlette.websockets import WebSocketDisconnect
+
+from . import EditorError, Visibility, get_strava_activity, profile, session, update_strava_activity
 from .web import verify
 
 
@@ -129,7 +131,12 @@ class Browser:
                 result = await get_strava_activity(args.activity_id)
             else:
                 result = await update_strava_activity(**args.model_dump())
+            if result.get("unavailable_fields"):
+                logging.warning("Strava unavailable fields: %s", result["unavailable_fields"])
             return JSONResponse(result)
+        except EditorError as exc:
+            logging.warning("Strava %s failed: %s", action, exc)
+            return JSONResponse({"error": str(exc)}, status_code=502)
         except Exception as exc:
             logging.error("Strava operation failed (%s)", type(exc).__name__)
             return Response(status_code=502)
@@ -158,7 +165,7 @@ class Browser:
                 task.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
             writer.close()
-            with suppress(RuntimeError, OSError):
+            with suppress(RuntimeError, OSError, WebSocketDisconnect):
                 await ws.close()
 
     @asynccontextmanager

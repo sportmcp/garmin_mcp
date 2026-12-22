@@ -9,18 +9,29 @@ from typing import Literal
 from urllib.parse import urlsplit
 
 from mcp.server.fastmcp import FastMCP
-from playwright.async_api import async_playwright
+from playwright.async_api import Error as BrowserError, TimeoutError as BrowserTimeout, async_playwright
 from playwright.sync_api import sync_playwright
 
 BASE = "https://www.strava.com"
 Visibility = Literal["everyone", "followers", "only_me"]
+class EditorError(RuntimeError):
+    """Fixed diagnostic codes safe to return without logging page content."""
+
+
 FIELDS = {
-    "title": ('input[name="activity[name]"], input#activity_name', "Title|Titre"),
-    "notes": ('textarea[name="activity[private_note]"], textarea#activity_private_note',
+    "title": ('input[name="activity[name]"], input#activity_name, input#name, input#title, '
+              'input[name="name"], input[name="title"], input#activity-name, input#activity-title',
+              "Title|Titre|Activity (?:name|title)|(?:Nom|Titre) de l[’']activité"),
+    "notes": ('textarea[name="activity[private_note]"], textarea#activity_private_note, '
+              'textarea[name="private_note"], textarea[name="privateNote"], textarea#private_note, '
+              'textarea#private-note, textarea#private-notes, textarea#privateNote, textarea#privateNotes, '
+              'textarea[name="privateNotes"], textarea[name="private_notes"]',
               "Private notes?|Notes? privées?"),
-    "description": ('textarea[name="activity[description]"], textarea#activity_description',
-                    "Description"),
-    "visibility": ('select[name="activity[visibility]"], select#activity_visibility',
+    "description": ('textarea[name="activity[description]"], textarea#activity_description, '
+                    'textarea#description, textarea[name="description"], textarea#activity-description',
+                    "Description|Activity description|Description de l[’']activité"),
+    "visibility": ('select[name="activity[visibility]"], select#activity_visibility, '
+                   'select#visibility, select[name="visibility"], select#activity-visibility',
                    "Visibility|Visibilité|Who can see this activity.*|Qui peut voir cette activité.*"),
 }
 LABELS = {
@@ -121,19 +132,32 @@ async def open_editor(page, activity_id):
     if not re.fullmatch(r"[1-9][0-9]{0,19}", activity_id):
         raise ValueError("Expected a numeric Strava activity ID")
     path = f"/activities/{activity_id}/edit"
-    response = await page.goto(BASE + path, wait_until="domcontentloaded")
+    try:
+        response = await page.goto(BASE + path, wait_until="domcontentloaded", timeout=30000)
+    except BrowserTimeout as exc:
+        raise EditorError("navigation_timeout") from exc
+    except BrowserError as exc:
+        raise EditorError("navigation_failed") from exc
     url = urlsplit(page.url)
     if url.path.startswith(("/login", "/session")) or url.hostname == "accounts.google.com":
-        raise RuntimeError("Session expired. Stop strava-mcp and run strava-login.")
+        raise EditorError("login_required")
     if (not response or not response.ok or url.scheme != "https"
             or url.netloc != "www.strava.com" or url.path.rstrip("/") != path):
-        raise RuntimeError("Cannot open this activity for editing")
-    await field(page, "title").wait_for(state="visible")
+        raise EditorError("activity_unavailable")
+    try:
+        await field(page, "title").wait_for(state="visible", timeout=20000)
+    except BrowserError as exc:
+        if await page.locator('input[type="password"]').count():
+            raise EditorError("login_required") from exc
+        raise EditorError("title_unavailable") from exc
 
 
 def field(page, key):
     selector, label = FIELDS[key]
-    return page.locator(selector).or_(page.get_by_label(re.compile(f"^({label})$", re.I)))
+    pattern = re.compile(rf"^({label})(?: *[：:*]| +[(].*?[)])? *$", re.I)
+    tag = {"title": "input", "visibility": "select"}.get(key, "textarea")
+    semantic = page.get_by_label(pattern).or_(page.get_by_placeholder(pattern))
+    return page.locator(selector).or_(semantic.and_(page.locator(tag)))
 
 
 async def visibility_control(page, target=None):
@@ -186,10 +210,25 @@ async def read(page, keys):
 
 @mcp.tool()
 async def get_strava_activity(activity_id: str) -> dict:
-    """Read your activity's title, private notes, description and visibility by numeric ID."""
+    """Read your activity's title, private notes, description and visibility by numeric ID. Null indicates an unavailable field, never an empty value."""
     async with session.page() as page:
         await open_editor(page, activity_id)
-        return await read(page, FIELDS)
+        # A missing optional control must not erase the other fields. Writes
+        # deliberately still require every requested control to be present.
+        result = await read(page, ["title"])
+
+        async def optional(key):
+            try:
+                return await asyncio.wait_for(read(page, [key]), timeout=4)
+            except (asyncio.TimeoutError, BrowserError, RuntimeError):
+                return {key: None}
+
+        for part in await asyncio.gather(*(optional(k) for k in FIELDS if k != "title")):
+            result.update(part)
+        unavailable = [key for key, value in result.items() if value is None]
+        if unavailable:
+            result["unavailable_fields"] = unavailable
+        return result
 
 
 @mcp.tool()
