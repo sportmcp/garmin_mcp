@@ -6,6 +6,12 @@ mcp_fitness.VERSION and add a new entry at the top of CHANGELOG each time.
 
 CHANGELOG = [
     {
+        "version": 33,
+        "date": "2026-12-24",
+        "title": "Dernières activités Strava",
+        "items": [("New", "L’outil list_strava_activities liste les dernières activités de ton compte Strava. Il retourne jusqu’à 10 activités par défaut et accepte une limite de 1 à 50.")],
+    },
+    {
         "version": 32,
         "date": "2026-12-22",
         "title": "Recherche Garmin et Strava",
