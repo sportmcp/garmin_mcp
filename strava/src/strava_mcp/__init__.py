@@ -5,15 +5,21 @@ import re
 import subprocess
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 from playwright.async_api import Error as BrowserError, TimeoutError as BrowserTimeout, async_playwright
 from playwright.sync_api import sync_playwright
+from pydantic import Field
 
 BASE = "https://www.strava.com"
 Visibility = Literal["everyone", "followers", "only_me"]
+RECENT_ACTIVITY_LIMIT = 50
+ActivityLimit = Annotated[int, Field(ge=1, le=RECENT_ACTIVITY_LIMIT)]
+
+
 class EditorError(RuntimeError):
     """Fixed diagnostic codes safe to return without logging page content."""
 
@@ -245,6 +251,17 @@ async def read(page, keys):
         else:
             data[key] = await field(page, key).input_value()
     return data
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True))
+async def list_strava_activities(limit: ActivityLimit = 10) -> dict:
+    """List your latest Strava activities, newest first. Defaults to 10 (maximum 50).
+    Returns activity IDs, links, titles, sports, start times, distances in metres,
+    and durations in seconds when available. Use the activity ID to read or edit an activity.
+    """
+    from .training import recent_activities
+
+    return await recent_activities(limit=limit)
 
 
 @mcp.tool()

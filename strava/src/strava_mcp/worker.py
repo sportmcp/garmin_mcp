@@ -16,7 +16,8 @@ from starlette.routing import Route, WebSocketRoute
 
 from starlette.websockets import WebSocketDisconnect
 
-from . import EditorError, Visibility, get_strava_activity, profile, session, update_strava_activity
+from . import (ActivityLimit, EditorError, Visibility, get_strava_activity, list_strava_activities,
+               profile, session, update_strava_activity)
 from .web import verify
 from .training import recent_activities
 
@@ -28,6 +29,11 @@ class Changes(BaseModel):
     description: str | None = None
     notes: str | None = None
     visibility: Visibility | None = None
+
+
+class ActivityList(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    limit: ActivityLimit = 10
 
 
 class Browser:
@@ -121,8 +127,11 @@ class Browser:
             self.state = "starting"
             self.task = asyncio.create_task(self.run(action == "login"))
             return JSONResponse({"ticket": self.ticket})
-        if action == "training":
+        if action in ("training", "list_strava_activities"):
             try:
+                if action == "list_strava_activities":
+                    args = ActivityList.model_validate_json(await request.body())
+                    return JSONResponse(await list_strava_activities(args.limit))
                 return JSONResponse(await recent_activities((await request.json())["date"]))
             except EditorError as exc:
                 return JSONResponse({"error": str(exc)}, status_code=502)

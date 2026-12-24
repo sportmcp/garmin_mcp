@@ -3,7 +3,7 @@ import re
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
-from playwright.async_api import TimeoutError as BrowserTimeout
+from playwright.async_api import Error as BrowserError, TimeoutError as BrowserTimeout
 
 from . import BASE, EditorError, session
 
@@ -52,17 +52,20 @@ def training_response(response):
             and url.path.rstrip("/") in ("/athlete/training_activities", "/athlete/training_activities.json"))
 
 
-async def recent_activities(day):
+async def recent_activities(day=None, *, limit=10):
     """Observe responses already loaded by the training UI, paginating via its Next link."""
-    target = date.fromisoformat(day)
+    target = date.fromisoformat(day) if day is not None else None
     results = {}
+    pages_checked = 0
     async with session.page() as page:
         for index in range(6):
             try:
                 async with page.expect_response(training_response, timeout=8000) as pending:
                     if index == 0:
                         await page.goto(BASE + "/athlete/training", wait_until="domcontentloaded", timeout=20000)
-                        if urlsplit(page.url).path.startswith(("/login", "/session")):
+                        location = urlsplit(page.url)
+                        if (location.path.startswith(("/login", "/session"))
+                                or location.hostname == "accounts.google.com"):
                             raise EditorError("login_required")
                     else:
                         link = page.locator('a[rel="next"]:visible, .pagination .next:not(.disabled) a:visible, '
@@ -77,19 +80,31 @@ async def recent_activities(day):
                 raise
             except BrowserTimeout as exc:
                 raise EditorError("training_timeout") from exc
+            except BrowserError as exc:
+                raise EditorError("training_unavailable") from exc
             if response.status in (401, 403):
                 raise EditorError("login_required")
             if not response.ok:
                 raise EditorError("training_unavailable")
-            data = await response.json()
+            try:
+                data = await response.json()
+            except (ValueError, BrowserError) as exc:
+                raise EditorError("training_format") from exc
             rows = data.get("models", data.get("activities")) if isinstance(data, dict) else data
             if not isinstance(rows, list):
                 raise EditorError("training_format")
+            pages_checked += 1
             if not rows:
                 break
             activities = [item for row in rows if isinstance(row, dict) and (item := normalize(row))]
             if not activities:
                 raise EditorError("training_format")
+            if target is None:
+                for item in activities:
+                    results.setdefault(item["id"], item)
+                if len(results) >= limit:
+                    break
+                continue
             days = []
             for item in activities:
                 start = date.fromisoformat((item.get("local") or item["utc"])[:10])
@@ -99,4 +114,8 @@ async def recent_activities(day):
             if min(days) < target - timedelta(days=1) or index == 5:
                 break
             await page.wait_for_timeout(250)
-    return {"activities": list(results.values()), "pages_checked": index + 1}
+    activities = list(results.values())
+    if target is None:
+        activities.sort(key=lambda item: item.get("utc") or item["local"], reverse=True)
+        activities = [dict(item, url=f"{BASE}/activities/{item['id']}") for item in activities[:limit]]
+    return {"activities": activities, "pages_checked": pages_checked}

@@ -141,15 +141,24 @@ Deuxième ligne</textarea>""")
                 async def route(r):
                     if r.request.url.endswith("training"):
                         await r.fulfill(content_type="text/html", body="""<script>
-                            fetch('/athlete/training_activities?page=1')</script>""")
+                            fetch('/athlete/training_activities?page=1')</script>
+                            <button aria-label="Next" onclick="fetch('/athlete/training_activities?page=2')">Next</button>""")
                     else:
-                        await r.fulfill(json={"models": [
-                            dict(id=19, name="Test", type="AlpineSki", start_date="2026-01-03T07:30:00Z",
-                                 distance_raw=25000, elapsed_time_raw=10000, private_note="not exported")]})
+                        newer = dict(id=19, name="Test", type="AlpineSki", start_date="2026-01-03T07:30:00Z",
+                                     distance_raw=25000, elapsed_time_raw=10000, private_note="not exported")
+                        rows = [newer]
+                        if r.request.url.endswith("page=2"):
+                            rows.append(dict(newer, id=18, start_date="2026-01-01T10:00:00Z"))
+                        await r.fulfill(json={"models": rows})
                 async with training.session.page() as p:
                     await p.context.route("**/*", route)
                 result = await training.recent_activities("2026-01-03")
                 self.assertEqual(result["activities"][0]["id"], "19")
+                self.assertNotIn("private_note", str(result))
+                result = await app.list_strava_activities(limit=2)
+                self.assertEqual(result["pages_checked"], 2)
+                self.assertEqual([row["id"] for row in result["activities"]], ["19", "18"])
+                self.assertEqual(result["activities"][0]["url"], app.BASE + "/activities/19")
                 self.assertNotIn("private_note", str(result))
             finally:
                 await training.session.close()

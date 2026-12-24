@@ -13,7 +13,7 @@ from starlette.responses import Response
 from starlette.routing import Mount, Route, WebSocketRoute
 from starlette.staticfiles import StaticFiles
 
-from strava_mcp import get_strava_activity, update_strava_activity
+from strava_mcp import get_strava_activity, list_strava_activities, update_strava_activity
 
 from .security import token_digest
 from . import policy
@@ -42,7 +42,7 @@ async def request_worker(action, args=None, ticket=None):
                 raise RuntimeError("Le navigateur Strava est occupé.") from None
             if exc.response.status_code == 403:
                 raise RuntimeError("Accès refusé par le service Strava. Vérifie le jeton et la session.") from None
-            if action in ("get_strava_activity", "training"):
+            if action in ("get_strava_activity", "list_strava_activities", "training"):
                 messages = {
                     "training_timeout": "Le journal Strava ne répond pas.",
                     "training_format": "Format du journal Strava non reconnu.",
@@ -116,8 +116,8 @@ def register(mcp, db, current_user_id, client):
             return await request_worker(fn.__name__, kwargs)
         return call
 
-    for fn in (get_strava_activity, update_strava_activity):
-        read = fn is get_strava_activity
+    for fn in (get_strava_activity, list_strava_activities, update_strava_activity):
+        read = fn is not update_strava_activity
         mcp.add_tool(restricted(fn), annotations=ToolAnnotations(
             readOnlyHint=read, destructiveHint=not read, openWorldHint=True))
 

@@ -46,13 +46,26 @@ def test_second_admin_denied(client):
     assert "reserved for the original administrator" in str(result)
 
 
+def test_list_strava_activities_mcp(client):
+    make_admin(client)
+    token = _new_api_token(client)
+    with patch("mcp_fitness.strava.request_worker", return_value={"activities": [{"id": "12"}]}) as rpc:
+        result = mcp_call(client, token, "list_strava_activities", {})
+        assert "12" in str(result)
+        rpc.assert_awaited_once_with("list_strava_activities", {"limit": 10})
+        rpc.reset_mock()
+        result = mcp_call(client, token, "list_strava_activities", {"limit": 51})
+        assert result["result"]["isError"]
+        rpc.assert_not_called()
+
+
 def test_private_service_requires_authentication():
     from starlette.testclient import TestClient
     from strava_mcp.worker import Browser
     with pytest.raises(ValueError):
         Browser("")
     with TestClient(Browser("a" * 64).app()) as worker:
-        for path in ("login", "verify", "get_strava_activity", "update_strava_activity"):
+        for path in ("login", "verify", "get_strava_activity", "list_strava_activities", "update_strava_activity"):
             assert worker.post("/" + path).status_code == 403
         with pytest.raises(WebSocketDisconnect):
             with worker.websocket_connect("/socket"):
@@ -63,6 +76,10 @@ def test_private_service_requires_authentication():
         assert worker.post("/get_strava_activity", json={"activity_id":"9", "url":"https://example.org"}).status_code == 400
         with patch("strava_mcp.worker.get_strava_activity", return_value={"title": "Ride"}):
             assert worker.post("/get_strava_activity", json={"activity_id":"9"}).json()["title"] == "Ride"
+        with patch("strava_mcp.worker.list_strava_activities", return_value={"activities": []}) as list_activities:
+            assert worker.post("/list_strava_activities", json={"limit": 0}).status_code == 400
+            assert worker.post("/list_strava_activities", json={"limit": 3}).json() == {"activities": []}
+            list_activities.assert_awaited_once_with(3)
 
 
 def test_desktop_bridge(client, monkeypatch):

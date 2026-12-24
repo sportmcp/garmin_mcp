@@ -123,6 +123,15 @@ ports private, use a trusted single-user server and never share the URL or code.
 Remote mode requires Xpra support for per-bind file authentication and has
 not been tested against a live deployment.
 
+## List recent Strava activities
+
+Use the read-only MCP tool `list_strava_activities` with `{}` to list up to 10
+of your latest activities, or pass `{"limit": 20}` to choose another limit
+between 1 and 50. It uses the saved Strava session and returns activity IDs,
+links, titles, sports, start times and available distance and duration values.
+The list comes from up to six pages of your own training log. In MCP Fitness,
+the tool is reserved for the original administrator.
+
 ## Find a Strava activity from Garmin in MCP Fitness
 
 Refresh the MCP client's tool list after both services deploy. The read-only
